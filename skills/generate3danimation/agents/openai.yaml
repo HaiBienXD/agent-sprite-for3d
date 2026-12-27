@@ -1,0 +1,4 @@
+interface:
+  display_name: "Generate 3D Animation"
+  short_description: "Animate Blender rigs and export game-ready GLB clips"
+  default_prompt: "Use $generate3danimation to animate my rig with a looping walk and deliver the editable Blender file and game-ready GLB."

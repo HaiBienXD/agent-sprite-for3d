@@ -1,0 +1,36 @@
+{
+  "blender": "4.5.2 LTS",
+  "rig": "Courier",
+  "fps": 24.0,
+  "clips": [
+    {
+      "name": "Idle",
+      "start": 0,
+      "frames": 48,
+      "seconds": 2.0,
+      "loop": true
+    },
+    {
+      "name": "Walk",
+      "start": 0,
+      "frames": 24,
+      "seconds": 1.0,
+      "loop": true,
+      "speed_mps": 0.78
+    },
+    {
+      "name": "Wave",
+      "start": 0,
+      "frames": 48,
+      "seconds": 2.0,
+      "loop": false
+    }
+  ],
+  "verified": {
+    "meshes": 1,
+    "skins": 1,
+    "joints": 16,
+    "animations": 3,
+    "channels": 144
+  }
+}
