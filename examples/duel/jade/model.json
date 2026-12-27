@@ -1,0 +1,11 @@
+{
+  "blender": "4.5.2 LTS",
+  "kind": "cultivator",
+  "variant": "jade",
+  "armature": "Jade",
+  "verified": {
+    "meshes": 1,
+    "skins": 1,
+    "materials": 13
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "blender": "4.5.2 LTS",
+  "rig": "Character",
+  "fps": 24.0,
+  "clips": [
+    {
+      "name": "Idle",
+      "start": 0,
+      "frames": 48,
+      "seconds": 2.0,
+      "loop": true
+    },
+    {
+      "name": "Walk",
+      "start": 0,
+      "frames": 24,
+      "seconds": 1.0,
+      "loop": true,
+      "speed_mps": 0.576767
+    },
+    {
+      "name": "Wave",
+      "start": 0,
+      "frames": 48,
+      "seconds": 2.0,
+      "loop": false
+    }
+  ],
+  "verified": {
+    "meshes": 1,
+    "skins": 1,
+    "joints": 16,
+    "animations": 3,
+    "channels": 144
+  },
+  "source": {
+    "type": "image",
+    "image_size": [
+      1254,
+      1254
+    ],
+    "separation": "alpha",
+    "parts": [
+      "head",
+      "body",
+      "arm.L",
+      "arm.R",
+      "leg.L",
+      "leg.R"
+    ],
+    "depth": 1.0,
+    "vertices": 24766,
+    "rig": "biped"
+  }
+}

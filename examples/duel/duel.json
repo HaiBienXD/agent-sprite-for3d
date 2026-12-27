@@ -1,0 +1,19 @@
+{
+  "blender": "4.5.2 LTS",
+  "fps": 24,
+  "frames": 180,
+  "shots": {
+    "Crossing blades": 1,
+    "Sword flight": 48,
+    "Thirteen swords": 108
+  },
+  "fighters": {
+    "Jade": 23,
+    "Ember": 23
+  },
+  "clashes": [
+    17,
+    32,
+    82
+  ]
+}

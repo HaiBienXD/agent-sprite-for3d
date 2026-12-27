@@ -1,4 +1,4 @@
-"""Motion sources for the courier. Local joint angles in degrees, distances in meters."""
+"""Biped motion sources. Local joint angles in degrees, distances in meters."""
 from math import acos, atan2, cos, degrees, hypot, pi, sin
 
 
@@ -40,9 +40,11 @@ def _wave():
     }
 
 
-def _walk():
+def _walk(leg, foot_pitch):
     # Solve both leg lengths per frame. The planted sole moves back at a constant
-    # 0.78 m/s, so an engine translating the root forward at that speed cancels it.
+    # speed, so an engine translating the root forward at that speed cancels it.
+    scale = leg / .66
+    step = .39 * scale
     bones = {}
     for frame in range(25):
         def key(bone, x, y=0, z=0, channel="rotation"):
@@ -51,21 +53,21 @@ def _walk():
 
         t = frame / 24
         phase = 2 * pi * t
-        bob = -.055 - .022 * cos(2 * phase)
+        bob = (-.055 - .022 * cos(2 * phase)) * scale
         key("Pelvis", 0, bob, 0, "location")
         key("Chest", 6 + 2*sin(2*phase), -7*cos(phase), -4*sin(phase))
         key("Head", -5 + 2*cos(2*phase), 5*cos(phase), 3*sin(phase))
         for side, sign in ((".L", 1), (".R", -1)):
             u = (2 * t + (sign < 0)) % 2
             if u < 1:
-                dy, lift, pitch = .39 * (u - .5), 0, 0
+                dy, lift, pitch = step * (u - .5), 0, 0
             else:
                 u -= 1
                 arc = sin(pi * u)**2
-                dy = .195 * cos(pi*u) + .39 * u * (1-u) * (1-2*u)
-                lift, pitch = .137 * arc, 14 * arc * cos(pi*u)
-            down = .66 + bob - lift
-            bend = degrees(acos(hypot(dy, down) / .66))
+                dy = step * (.5 * cos(pi*u) + u * (1-u) * (1-2*u))
+                lift, pitch = .137 * scale * arc, foot_pitch * arc * cos(pi*u)
+            down = leg + bob - lift
+            bend = degrees(acos(hypot(dy, down) / leg))
             thigh = degrees(atan2(dy, down)) - bend
             key("Thigh" + side, thigh)
             key("Shin" + side, 2 * bend)
@@ -73,8 +75,13 @@ def _walk():
             key("UpperArm" + side, 4 + sign * 27*cos(phase - .12), 0, -6*sign)
             key("Forearm" + side, -21 + sign * 12*cos(phase - .40))
     return {"name": "Walk", "frames": 24, "loop": True, "bones": bones,
-            "speed_mps": .78}
+            "speed_mps": round(2 * step, 6)}
+
+
+def biped_spec(leg, foot_pitch=14):
+    """Build a one-second walk cycle from the hip-to-ankle distance."""
+    return {"fps": 24, "clips": [_idle(), _walk(leg, foot_pitch), _wave()]}
 
 
 def demo_spec():
-    return {"fps": 24, "clips": [_idle(), _walk(), _wave()]}
+    return biped_spec(.66)

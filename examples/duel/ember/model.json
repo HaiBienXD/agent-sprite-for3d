@@ -1,0 +1,11 @@
+{
+  "blender": "4.5.2 LTS",
+  "kind": "cultivator",
+  "variant": "ember",
+  "armature": "Ember",
+  "verified": {
+    "meshes": 1,
+    "skins": 1,
+    "materials": 13
+  }
+}

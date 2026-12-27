@@ -1,68 +1,99 @@
-# Agent Sprite For3D
+![Agent Sprite For3D — One drawing. Three dimensions. Editable Blender rigs and animated GLB](docs/hero.webp)
 
-Animate a rig in Blender and export its actions to a single game-ready GLB. The `$generate3danimation` skill runs locally, keeps the editable Blender file, and checks the exported motion before delivering it.
+<p align="center">
+  <a href="#quick-start"><b>Quick start</b></a> &nbsp; · &nbsp;
+  <a href="#moonlit-duel">Xianxia demo</a> &nbsp; · &nbsp;
+  <a href="#bring-your-own-character">Your character</a> &nbsp; · &nbsp;
+  <a href="docs/vi.md">Tiếng Việt</a> &nbsp; · &nbsp;
+  <a href="LICENSE">MIT</a>
+</p>
 
-| Idle · 2 s loop | Walk · 1 s loop | Wave · 2 s |
-| :---: | :---: | :---: |
-| ![Courier robot breathing and looking around](examples/courier/Idle.webp) | ![Courier robot walking in place](examples/courier/Walk.webp) | ![Courier robot raising a hand to wave](examples/courier/Wave.webp) |
+**Turn a character drawing into a textured 3D mesh, fit a skeleton and export animation clips in one command.** Keep the Blender file to edit the rig. Take the GLB into your game. Both skills run locally with Python and Blender, with or without an AI assistant.
 
-**Try the courier** · [Editable Blender file](examples/courier/animation.blend) · [Animated GLB](examples/courier/animation.glb) · [Clip timing](examples/courier/animation.json)
+## Moonlit Duel
 
-The courier is an original 16-bone robot. Its walk stays in place. Move the character forward at **0.78 m/s** in your game to keep the planted foot still. Enable looping for Idle and Walk in the engine, and play Wave once.
+[![Two sword cultivators clash under the moon, fly on their blades, then summon thirteen swords against a glowing seal](examples/duel/duel.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/duel/duel.mp4)
 
-## Use with an assistant
+**[Watch in 1080p with sound](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/duel/duel.mp4)** · [Editable scene](examples/duel/duel.blend) · [Both fighters in one animated GLB](examples/duel/duel.glb) · [Rebuild the film](examples/duel/README.md)
 
-Install Python 3.10+ and Blender 4.5 LTS. The skill uses Blender's bundled Python modules and the standard library. No API key, add-on download or GPU is required.
+Two original sword cultivators meet in the Court of the Moon. Scrub to **frame 17** for the first clash, **64** for sword flight or **148** for the thirteen-blade formation. Both 23-bone characters are built in code, with separate controls for hair, robes and swords. The camera, arena and spells live in Blender. The GLB keeps both fighters in sync in a single `Duel` clip.
 
-Copy [`skills/generate3danimation`](skills/generate3danimation) into your assistant's skills folder or give it the path to the skill instructions. Start a new session and try either prompt.
+<details>
+<summary><b>Download the individual fighters</b></summary>
 
-> Use $generate3danimation to make the courier demo. Give me the Blender source, animated GLB and Walk preview.
+<p align="center"><img src="examples/duel/characters.png" width="500" alt="Jade wears white and teal. Ember wears crimson and black."></p>
 
-> Use $generate3danimation to inspect my hero.glb. Add a looping idle and a one-shot bow at 24 fps. Keep the original rig and materials. Show me the bow and export both actions.
+| Character | Poseable model | Game asset |
+| --- | --- | --- |
+| Jade · Thanh Ngọc | [Blender](examples/duel/jade/model.blend) | [GLB](examples/duel/jade/model.glb) |
+| Ember · Xích Diệm | [Blender](examples/duel/ember/model.blend) | [GLB](examples/duel/ember/model.glb) |
 
-## Run directly
+</details>
 
-From a checkout of this repository, run the following command to generate the example in a new folder. If Blender isn't detected, set `BLENDER_BIN` to the full path of the Blender executable.
+## Quick start
 
-```sh
-python skills/generate3danimation/scripts/forge3d.py demo --output-dir outputs/courier --preview Walk --size 320
-```
-
-Open `animation.blend` and press Space to play the first action. Choose another action in the Action Editor. Set the playback range to 0–47 for Idle, 0–23 for Walk or 0–48 for Wave. Looping actions include an extra closing key for interpolation.
-
-### Animate your own model
-
-Inspect a rigged `.blend`, `.glb`, `.gltf` or `.fbx` file to find its armature, bone axes, bound meshes and actions. For scenes with several armatures, select one with `--rig "ArmatureName"`.
-
-```sh
-python skills/generate3danimation/scripts/forge3d.py inspect hero.glb
-```
-
-For new motion, author [a motion JSON file](skills/generate3danimation/references/motion.md) with the inspected bone names. For existing actions, supply their names and mark the ones that should loop.
+Install Python 3.10+ and Blender with its glTF exporter. Clone this repository or [download the ZIP](https://github.com/HaiBienXD/agent-sprite-for3d/archive/refs/heads/main.zip). Open a terminal in the repository folder and try Pip.
 
 ```sh
-python skills/generate3danimation/scripts/forge3d.py build hero.glb --spec moves.json --output-dir outputs/hero
-python skills/generate3danimation/scripts/forge3d.py build examples/courier/animation.blend --action Walk --loop Walk --action Wave --output-dir outputs/selected
+python skills/generate3danimation/scripts/forge3d.py image examples/pip/pip.png --output-dir outputs/pip --preview Walk
 ```
 
-Every build writes a new directory. The source and earlier builds stay intact.
+| 1 · Drawing | 2 · Fitted skeleton | 3 · Walk | 4 · Wave |
+| :---: | :---: | :---: | :---: |
+| ![Pip the cat astronaut standing in an A-pose](examples/pip/pip.png) | ![Fitted joints overlaid on Pip](examples/pip/rig.png) | ![Pip walking](examples/pip/Walk.webp) | ![Pip waving](examples/pip/Wave.webp) |
 
-| File | Purpose |
+**[Open Pip in Blender](examples/pip/animation.blend)** · [Animated GLB](examples/pip/animation.glb) · [Motion keys](examples/pip/motion.json) · [Timing and checks](examples/pip/animation.json)
+
+Open `outputs/pip/animation.blend` and press Space. Switch actions in the Action Editor. In your engine, loop Idle and Walk, play Wave once and use the walk speed in `animation.json` for in-place travel. Pip moves at about **0.577 m/s**. Each run needs a fresh output directory.
+
+### Use the skills with an assistant
+
+Copy **both folders** in [skills](skills) side by side into your assistant's skills directory. Start a new session, attach the artwork and try one of these prompts. If your assistant can read files and run commands, you can also point it directly to the two instruction files.
+
+| Skill | Try asking |
 | --- | --- |
-| `animation.blend` | Editable armature and actions. The first requested action is active. |
-| `animation.glb` | Skinned model and requested clips, sampled at the scene frame rate. |
-| `animation.json` | Clip names, durations, loop settings and validation counts. |
-| `motion.json` | Editable input for demo and custom motion builds. |
-| `preview/` | Transparent PNG frames from a fixed camera. Repeat `--preview NAME` for multiple clips. Their numbered folders follow the requested order. |
+| [`$generate3dmodel`](skills/generate3dmodel/SKILL.md) | “Build a textured 3D model from this drawing. Give me the editable Blender mesh and a static GLB.” |
+| [`$generate3danimation`](skills/generate3danimation/SKILL.md) | “Use my drawing to model, rig and animate this character. Check the joints, render a preview and export the Blender file and animated GLB.” |
+| Both skills | “Rebuild Moonlit Duel. Show me the first sword clash and export both fighters together.” |
 
-The helper targets one armature and its skinned meshes. Supply a bound model or build one in Blender first. Bake complex constraints and layered animation to individual skeletal actions as needed. Independent prop motion, dynamic cloth and morph animation fall outside this export path.
+No provider account, model weights, GPU or extra Python packages are required for the skills. Set `BLENDER_BIN` to a specific Blender executable if automatic discovery misses your installation.
 
-## Verification
+## Bring your own character
 
-The exporter reads the GLB back to check skin data, clip names, sample times, finite transforms, quaternion lengths, joint movement and loop closure. Review contacts and silhouette in motion before shipping. Run the integration tests with Blender available.
+| Starting point | What the tools do |
+| --- | --- |
+| One front-facing figure with gaps under the arms and between the legs | Fit a 16-bone biped and generate Idle, Walk and Wave. Use `--shape biped` to require that fit. |
+| A fish, ghost or other connected silhouette | Fit a flexible four-bone spine and generate Idle and Sway. Use `--shape free` to select this directly. |
+| Unbound mesh | Bind the visible meshes to a spine or supply a [custom skeleton](skills/generate3danimation/references/fitting.md) with `--layout`. |
+| Existing rig | Inspect joint axes and names. Generate starter loops, select existing actions or write [custom motion](skills/generate3danimation/references/motion.md) with `--spec`. |
+
+Use one full-body subject on a transparent or plain contrasting background. The image tool builds rounded geometry from the outline and maps the artwork to the front. **Thickness and back colors are estimates.** Adjust `--depth` and inspect the model from the side. Overlapping limbs, hidden details and complex creatures can need a custom layout, new reference views or hand modeling.
+
+| Fin · flexible spine | Courier · mechanical joints |
+| :---: | :---: |
+| ![A turquoise whale swimming](examples/fin/Sway.webp) | ![A robot courier waving](examples/courier/Wave.webp) |
+| [Drawing](examples/fin/fin.png) · [Blender](examples/fin/animation.blend) · [GLB](examples/fin/animation.glb) | [Blender](examples/courier/animation.blend) · [GLB](examples/courier/animation.glb) · [Walk](examples/courier/Walk.webp) |
+
+<details>
+<summary><b>More commands</b> · model only, rig a mesh, reuse a rig, build the duel</summary>
 
 ```sh
-python -m unittest discover -s tests -v
+python skills/generate3dmodel/scripts/forge_model.py image examples/fin/fin.png --output-dir outputs/fin
+python skills/generate3danimation/scripts/forge3d.py bind outputs/fin/model.glb --output-dir outputs/swim
+python skills/generate3danimation/scripts/forge3d.py inspect examples/courier/animation.glb
+python skills/generate3danimation/scripts/forge3d.py build examples/courier/animation.blend --action Walk --loop Walk --action Wave --output-dir outputs/selected
+python skills/generate3danimation/scripts/forge3d.py build examples/duel/jade/model.glb --auto --output-dir outputs/jade
+python skills/generate3danimation/scripts/forge3d.py duel --output-dir outputs/duel
 ```
 
-[Skill instructions](skills/generate3danimation/SKILL.md) · [MIT license](LICENSE)
+The importer supports Blender, GLB, glTF and FBX. Unbound meshes can also use OBJ. For scenes with multiple rigs, select one with `--rig`. The dedicated duel command handles both fighters. Bake complex constraints and layered animation in a working copy before exporting. Independent props, dynamic cloth and morph animation need separate handling.
+
+</details>
+
+## Compatibility and checks
+
+Tested on Windows with Blender **3.6.23**, **4.5.2** and **5.1.2**. The launchers inspect available exporter features. Other builds depend on their Python and glTF APIs. The included Blender files were saved in 4.5.2. Rebuild from source if your version cannot open them.
+
+The animation exporter reads back the GLB and checks the skin, action names, timing, joint movement, transforms and loop closure. Run the integration suite with `python -m unittest discover -s tests -v`. Check contacts and silhouette in your target engine before shipping.
+
+[Reference artwork and prompts](docs/artwork.md) · [Rig fitting](skills/generate3danimation/references/fitting.md) · [Motion format](skills/generate3danimation/references/motion.md) · [MIT license](LICENSE)

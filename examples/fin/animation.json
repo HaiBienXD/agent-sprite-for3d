@@ -1,0 +1,42 @@
+{
+  "blender": "4.5.2 LTS",
+  "rig": "Skeleton",
+  "fps": 24.0,
+  "clips": [
+    {
+      "name": "Idle",
+      "start": 0,
+      "frames": 48,
+      "seconds": 2.0,
+      "loop": true
+    },
+    {
+      "name": "Sway",
+      "start": 0,
+      "frames": 36,
+      "seconds": 1.5,
+      "loop": true
+    }
+  ],
+  "verified": {
+    "meshes": 1,
+    "skins": 1,
+    "joints": 4,
+    "animations": 2,
+    "channels": 24
+  },
+  "source": {
+    "type": "image",
+    "image_size": [
+      1774,
+      887
+    ],
+    "separation": "alpha",
+    "parts": [
+      "silhouette"
+    ],
+    "depth": 1.0,
+    "vertices": 18726,
+    "rig": "spine"
+  }
+}

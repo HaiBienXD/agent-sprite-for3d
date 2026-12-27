@@ -66,6 +66,16 @@ class BlenderPipeline(unittest.TestCase):
         check_glb(directory / "animation.glb", clips)
         return clips
 
+    def test_duel_reopens_with_both_fighters(self):
+        report = cli(self.work, "duel", "--output-dir", "duel")
+        self.assertEqual(report["frames"], 180)
+        self.assertEqual(list(report["shots"].values()), [1, 48, 108])
+        self.assertEqual(report["clashes"], [17, 32, 82])
+        self.assertGreater((self.work / "duel/duel.glb").stat().st_size, 0)
+        scene = cli(self.work, "inspect", "duel/duel.blend")
+        self.assertEqual({r["name"]: len(r["bones"]) for r in scene["rigs"]}, {"Jade": 23, "Ember": 23})
+        self.assertTrue(all(r["meshes"] for r in scene["rigs"]))
+
     def test_demo_round_trip(self):
         expected = {"Idle": (2, True), "Walk": (1, True), "Wave": (2, False)}
         clips = self.check_package(self.demo, self.report, expected.keys())

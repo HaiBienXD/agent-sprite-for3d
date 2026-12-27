@@ -47,7 +47,8 @@ def _paint(name, hex_color, roughness=.34, metal=.08, glow=0):
     shader["Roughness"].default_value = roughness
     shader["Metallic"].default_value = metal
     if glow:
-        shader["Emission Color"].default_value = material.diffuse_color
+        emission = shader.get("Emission Color") or shader["Emission"]
+        emission.default_value = material.diffuse_color
         shader["Emission Strength"].default_value = glow
     return material
 

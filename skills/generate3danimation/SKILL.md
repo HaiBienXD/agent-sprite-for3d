@@ -1,38 +1,53 @@
 ---
 name: generate3danimation
-description: Create or edit skeletal 3D animation in Blender and deliver editable .blend actions and game-ready .glb clips. Use for rigged characters and creatures, custom poses, walk cycles, gestures, and packaging existing armature actions. For 2D frame sheets or video-to-sprite work, use a 2D skill.
+description: Turn a character image into a textured 3D model, automatically fit a skeleton, bind skin weights and animate it in Blender. Also rig unbound 3D meshes or animate existing character and creature rigs. Deliver editable .blend actions and an animated GLB, with optional transparent renders. Use for image-to-3D, auto-rigging, gestures, walk cycles, xianxia sword duels and skeletal animation exports.
 ---
 
 # Generate 3D animation
 
-Work from the user's model and preserve its identity, proportions, rig, and materials. Resolve `<skill-dir>` to the folder containing this file. The launcher uses Python 3.10+ and Blender (tested with 4.5 LTS). Set `BLENDER_BIN` to the executable if discovery fails. No model service or API key is needed.
+Work locally from the user's reference. Resolve `<skill-dir>` to the folder containing this file. The launcher needs Python 3.10+ and Blender with its glTF exporter. It uses the installed Blender's capabilities. Set `BLENDER_BIN` to a specific executable when necessary. No AI provider, account, model download or GPU is required.
 
-## Choose the source
+## Pick the input
 
-- **Existing asset** — inspect the file before choosing bones or actions. Use the actual armature object name with `--rig` when several are present.
-- **Original character** — build a mesh and rig suited to the brief in Blender, bind the mesh and inspect that source. For the courier or a pipeline check, the included demo builds a complete weighted robot. Its geometry and motion generators are in [courier.py](scripts/courier.py) and [motions.py](scripts/motions.py). Adapt copies in the project for other designs.
-- **Only a picture or unrigged mesh** — model or bind it first. Resolve missing character design or rig choices if they materially affect the result. A flat picture alone supplies no skeleton or hidden surfaces. Keep the courier for demos unless the user wants this character.
+**Character image.** Use the actual attachment or file. When the user requests a model from an image, proceed through modeling, rigging, animation and export automatically. Start with the image command, using a fresh output folder. For a first visual check, both automatic rigs have an Idle clip.
+
+```text
+python "<skill-dir>/scripts/forge3d.py" image "character.png" --output-dir "character-v1" --preview Idle
+```
+
+- For a front-facing biped with separated limbs, expect a fitted 16-bone rig with Idle, Walk and Wave. Prefer `--shape biped` when the user needs those limbs animated independently. If the body shape is unclear or nonhuman, check the actual silhouette. Auto mode can fit a flexible spine with Idle and Sway instead.
+- Read [image and rig fitting](references/fitting.md) for difficult references, unconventional anatomy, custom skeletons or unbound meshes. If the source is cropped, occluded or cluttered and a suitable image editor is available, prepare a separate isolated full-body reference preserving the character's identity. Keep the source intact and disclose any inferred parts. Otherwise describe what is missing and request a suitable reference only when needed.
+- Read the returned `source.rig` and inspect the result. A single view estimates hidden depth and back colors. If details or motion suffer, refine the input, layout or motion before delivery. Never substitute a stock demo for the reference.
+
+**Existing 3D model.** Inspect armatures, bound meshes, bone axes and actions. Preserve an existing rig. Choose it with `--rig` if several are present. For an unrigged asset use `bind`, which weights all visible meshes as one character. For articulated creatures fit a layout to the actual anatomy.
 
 ```text
 python "<skill-dir>/scripts/forge3d.py" inspect "hero.glb"
-python "<skill-dir>/scripts/forge3d.py" demo --output-dir "courier" --preview Walk
+python "<skill-dir>/scripts/forge3d.py" bind "creature.obj" --output-dir "creature-v1"
+python "<skill-dir>/scripts/forge3d.py" build "hero.glb" --auto --output-dir "hero-v1"
 ```
 
-## Author or package the actions
+**Original character from a brief.** Create a clean reference in the requested style or author the mesh in Blender. For a pipeline check or the courier robot, `python "<skill-dir>/scripts/forge3d.py" demo --output-dir "courier"` generates the original weighted robot and three actions.
 
-Choose timing, loop versus one-shot playback, and in-place versus root motion for the target engine. Retain the source frame rate where practical. Use one new output folder per build.
-
-- For **new motion**, read [the motion format](references/motion.md). Write a spec for the inspected local axes. Block contact, anticipation, primary action and recovery before adding secondary movement. Check that the weight shifts over the supporting foot. In a walk, keep the stance foot fixed in world space after applying the intended travel speed.
-- For **existing motion**, repeat `--action` for every requested action. Mark loops with `--loop`. On complex rigs, bake constraints or layered motion into separate skeletal actions in a working copy when needed. The exporter packages one armature and its bound meshes. Independent props, cloth simulation and animated shape keys need a separate workflow.
+**Xianxia sword duel.** Install the sibling `generate3dmodel` skill for the two original human characters. The following command builds the entire Moonlit Duel scene. Use it for this demo or when adapting the choreography to its compatible rigs.
 
 ```text
-python "<skill-dir>/scripts/forge3d.py" build "hero.glb" --spec "moves.json" --output-dir "hero-v1" --preview Walk
-python "<skill-dir>/scripts/forge3d.py" build "hero.blend" --action Idle --loop Idle --action Attack --output-dir "hero-v2"
+python "<skill-dir>/scripts/forge3d.py" duel --output-dir "duel-v1"
+```
+
+Open `duel.blend` for the full camera, court and spells. Check the timeline markers at frames 1, 48 and 108, then inspect blade contacts at 17, 32 and 82. Deliver the scene, `duel.json` and the synchronized fighter-only `duel.glb`. For a new exchange, adapt [the choreography](scripts/duel/choreography.py) and [the effects](scripts/duel/spirits.py) in a project copy. For another skeleton, inspect the joint locations and retarget the poses and contact points before export.
+
+## Author or reuse motion
+
+For specific requested actions, read [the motion format](references/motion.md). Write keys for the inspected axes. Pass `--spec` to image, bind or build to replace the starter motions. `build --auto` makes general starter loops on arbitrary joint names. For a rig with complex constraints, bake layered motion to separate skeletal actions in a working copy as needed.
+
+```text
+python "<skill-dir>/scripts/forge3d.py" build "character-v1/animation.blend" --spec "moves.json" --output-dir "character-v2" --preview Walk
+python "<skill-dir>/scripts/forge3d.py" build "hero.blend" --action Idle --loop Idle --action Attack --output-dir "selected"
 ```
 
 ## Review and deliver
 
-1. Read `animation.json`. The tool checks the exported skin, clip names, timing, finite transforms, joint motion and loop endpoints. A failed build reports its error and leaves the source alone.
-2. Check the poses visually. Repeat `--preview NAME` to render several clips as transparent PNGs, with fixed framing per clip. Use `--azimuth 90` for a side view of a character facing Blender −Y. Review contacts, extremes and the seam at playback speed. Check clipping, counter-rotation, weight and foot sliding. Fix the source keys and rebuild when needed.
-3. Reopen the GLB with `inspect` or test it in the target engine. Verify the intended model, materials, actions and playback. State what you actually tested.
-4. Deliver `animation.blend`, `animation.glb`, the timing manifest and any requested previews. New motion builds include `motion.json` for revision. Explain which actions loop and how the engine should move the character. In Blender the first action is active. Use the Action Editor to switch actions and adjust the playback range to the chosen clip.
+1. Read `animation.json` for the skin, clip names, durations, joint motion and loop checks. Reopen the GLB with `inspect` or test in the target engine.
+2. Check the silhouette, materials, joint bends, ground contacts and loop seam visually. Repeat `--preview NAME` for multiple clips. Use `--azimuth 90` for a side view of a character facing Blender −Y. Correct unexpected motion and rebuild in a new folder.
+3. Deliver `animation.blend`, `animation.glb`, the timing manifest, any requested previews and editable motion or layout JSON. Explain loop settings, intended travel speed, inferred details and what was verified. In Blender, use the Action Editor to switch actions and adjust the playback range to the selected clip.

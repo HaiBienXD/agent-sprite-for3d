@@ -9,6 +9,7 @@ from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from glb_check import check_glb
 from pose_keys import create_actions
+from blender_compat import export_selected
 
 
 def load(path):
@@ -21,8 +22,13 @@ def load(path):
         bpy.ops.import_scene.gltf(filepath=str(path))
     elif ext == ".fbx":
         bpy.ops.import_scene.fbx(filepath=str(path), use_prepost_rot=True)
+    elif ext == ".obj":
+        if hasattr(bpy.ops.wm, "obj_import"):
+            bpy.ops.wm.obj_import(filepath=str(path))
+        else:
+            bpy.ops.import_scene.obj(filepath=str(path))
     else:
-        raise ValueError("Expected a .blend, .glb, .gltf or .fbx file")
+        raise ValueError("Expected a .blend, .glb, .gltf, .fbx or .obj file")
 
 
 def meshes(rig):
@@ -84,16 +90,10 @@ def export_glb(path, rig, objects, actions):
         mesh.animation_data_clear()
         if mesh.data.shape_keys:
             mesh.data.shape_keys.animation_data_clear()
-    bpy.ops.export_scene.gltf(
-        filepath=str(path), export_format="GLB", use_selection=True,
-        export_animation_mode="ACTIONS", export_anim_single_armature=False,
-        export_force_sampling=True, export_animations=True, export_anim_slide_to_zero=True,
-        export_frame_range=False, export_skins=True, export_yup=True,
-        export_cameras=False, export_lights=False, export_morph_animation=False,
-    )
+    export_selected(path)
 
 
-def build(job, rig):
+def build(job, rig, defaults=None):
     objects = meshes(rig)
     if not objects:
         raise ValueError(f"No mesh bound to {rig.name}. Bind the mesh to the rig before animating.")
@@ -128,7 +128,12 @@ def build(job, rig):
             action.use_fake_user = True
             actions.append((action, name in job["loop"], None))
     else:
-        if job["command"] == "demo":
+        if defaults and not job.get("spec"):
+            spec = defaults
+        elif job.get("auto"):
+            from free_rig import starter_motions
+            spec = starter_motions(rig)
+        elif job["command"] == "demo":
             from motions import demo_spec
             spec = demo_spec()
         else:
@@ -166,8 +171,41 @@ def build(job, rig):
     return report
 
 
+def generate(job):
+    from free_rig import bind
+    path = Path(job["input"])
+    layout = json.loads(Path(job["layout"]).read_text(encoding="utf-8-sig")) if job["layout"] else None
+    if job["layout"] and not isinstance(layout, dict):
+        raise ValueError("Expected a skeleton layout object containing bones.")
+    source = {"type": job["command"]}
+    bounds = {}
+    if job["command"] == "image":
+        from image_mesh import make
+        obj, bounds, info = make(path, "free" if layout is not None else job["shape"], job["depth"])
+        source.update(info)
+        objects = [obj]
+    else:
+        load(path)
+        objects = [o for o in bpy.context.view_layer.objects if o.type == "MESH" and o.visible_get()]
+    if "head" in bounds:
+        import image_rig
+        source["rig"] = "biped"
+        rig, spec = image_rig.bind(obj, bounds)
+    else:
+        source["rig"] = "custom" if layout is not None else "spine"
+        rig, spec = bind(objects, layout)
+    if layout is not None:
+        (Path(job["output_dir"]) / "layout.json").write_text(json.dumps(layout, indent=2) + "\n", encoding="utf-8")
+    return {**build(job, rig, spec), "source": source}
+
+
 def main(job):
+    if job["command"] == "duel":
+        from duel.scene import build as build_duel
+        return build_duel(Path(job["output_dir"]))
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if job["command"] in ("image", "bind"):
+        return generate(job)
     if job["command"] == "demo":
         from courier import build as make_courier
         rig = make_courier()

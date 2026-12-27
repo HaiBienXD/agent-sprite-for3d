@@ -1,0 +1,37 @@
+---
+name: generate3dmodel
+description: Build editable 3D character models for Blender and GLB from a single character illustration or a design brief. Use for textured static meshes, creature models and poseable xianxia sword cultivators. For animation clips, use generate3danimation.
+---
+
+# Generate 3D model
+
+Use the user's artwork or brief. Resolve `<skill-dir>` to this folder. The launcher needs Python 3.10+ and Blender with glTF export. Set `BLENDER_BIN` to select a Blender executable. Work in a new output directory on each run.
+
+## From artwork
+
+Keep `generate3danimation` beside `generate3dmodel` for the shared image reconstruction scripts. Use the actual image as input. Prefer one connected, complete silhouette on transparent or flat contrasting background. Preserve the original when cleaning up a busy background.
+
+```text
+python "<skill-dir>/scripts/forge_model.py" image "character.png" --output-dir "model-v1"
+```
+
+- Auto mode tries to separate a front-facing biped into six rounded regions. For an A-pose with clear gaps between limbs, `--shape biped` makes this mandatory. For a creature or prop use `--shape free` to keep one silhouette.
+- The front uses the source texture. The rear is estimated from visible colors. Adjust `--depth` from 0.1 to 3 to change the thickness. Explain significant guesses about hidden shapes. The resulting model is unbound and includes the original artwork.
+- For image-to-animation requests, use the sibling skill's `image` command directly on the reference to retain the automatic biped fit.
+
+## From a brief
+
+For a poseable sword cultivator choose the matching variant. This generator runs independently and exports a rigged character at rest.
+
+```text
+python "<skill-dir>/scripts/forge_model.py" cultivator --variant jade --output-dir "jade-v1"
+python "<skill-dir>/scripts/forge_model.py" cultivator --variant ember --output-dir "ember-v1"
+```
+
+To stage both characters in a sword duel, run the `duel` command in the sibling animation skill. It builds fresh copies of both models.
+
+For a custom hero, adapt a project copy of [the character generator](scripts/cultivator.py) and its launcher. Match proportions, costume layers, hair, weapon placement and materials. Move joints and weight assignments together when changing proportions. For a different body plan, build the intended silhouette from a suitable drawing or model it directly in Blender.
+
+## Review
+
+Reopen the model, inspect its silhouette and materials from several angles, and check that the rig bends correctly when included. Deliver `model.blend`, `model.glb` and `model.json`. State whether it is unbound or poseable. The model export contains no animation clips.

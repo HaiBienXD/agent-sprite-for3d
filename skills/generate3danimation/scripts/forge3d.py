@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -19,35 +20,58 @@ def blender_path():
     if found:
         return found
     windows = Path(os.getenv("ProgramFiles", "C:/Program Files")) / "Blender Foundation"
-    for path in (windows / "Blender 4.5/blender.exe",
-                 Path("/Applications/Blender.app/Contents/MacOS/Blender"),
-                 *sorted(windows.glob("Blender */blender.exe"), reverse=True)):
+
+    def version(path):
+        return tuple(map(int, re.findall(r"\d+", str(path))))
+
+    for path in (Path("/Applications/Blender.app/Contents/MacOS/Blender"),
+                 *sorted(windows.glob("Blender */blender.exe"), key=version, reverse=True),
+                 *sorted(Path("/Applications").glob("Blender*.app/Contents/MacOS/Blender"),
+                         key=version, reverse=True),
+                 Path("/snap/bin/blender")):
         if path.is_file():
             return str(path)
-    raise FileNotFoundError("Set BLENDER_BIN to the Blender executable (tested with Blender 4.5 LTS).")
+    raise FileNotFoundError("Set BLENDER_BIN to the Blender executable or put it on PATH.")
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Author Blender actions and export skinned GLB clips.")
     commands = parser.add_subparsers(dest="command", required=True)
     inspect = commands.add_parser("inspect", help="List rigs, bone axes, mesh bindings and actions.")
-    inspect.add_argument("input", type=Path, help="A .blend, .glb, .gltf or .fbx file.")
+    inspect.add_argument("input", type=Path, help="A .blend, .glb, .gltf, .fbx or .obj file.")
     demo = commands.add_parser("demo", help="Build the courier robot with Idle, Walk and Wave.")
+    duel = commands.add_parser("duel", help="Build the editable xianxia short with generate3dmodel.")
+    duel.add_argument("--output-dir", required=True, type=Path, help="New folder, never overwritten.")
+    image = commands.add_parser("image", help="Model, rig and animate a character drawing.")
+    image.add_argument("--shape", choices=("auto", "biped", "free"), default="auto",
+                       help="Detect a separated biped or use a flexible silhouette rig.")
+    image.add_argument("--depth", type=float, default=1.0, help="Relative thickness (0.1 to 3).")
+    bind = commands.add_parser("bind", help="Rig and animate an unbound model.")
+    for cmd in (image, bind):
+        cmd.add_argument("input", type=Path, help="Isolated picture." if cmd is image else "Unbound 3D model.")
+        cmd.add_argument("--layout", type=Path, help="Optional custom skeleton JSON in normalized bounds.")
+        cmd.add_argument("--spec", type=Path, help="Replace the fitted default motions with custom keys.")
     build = commands.add_parser("build", help="Animate a skinned rig or package existing actions.")
     build.add_argument("input", type=Path, help="A .blend, .glb, .gltf or .fbx file.")
     build.add_argument("--rig", help="Armature object name, required if the scene has several.")
     source = build.add_mutually_exclusive_group(required=True)
     source.add_argument("--spec", type=Path, help="Motion JSON with fps and named clips.")
+    source.add_argument("--auto", action="store_true", help="Generate Idle and Sway on the existing skeleton.")
     source.add_argument("--action", action="append", help="Existing action name. Repeat for multiple clips.")
     build.add_argument("--loop", action="append", default=[], help="Existing action to verify as a loop. Repeatable.")
-    for cmd in (demo, build):
+    for cmd in (demo, build, image, bind):
         cmd.add_argument("--output-dir", required=True, type=Path, help="New folder, never overwritten.")
         cmd.add_argument("--preview", metavar="CLIP", action="append", default=[],
                          help="Also render this clip as transparent PNGs. Repeat for multiple clips.")
         cmd.add_argument("--size", type=int, default=320, help="Square preview size in pixels (default 320).")
         cmd.add_argument("--azimuth", type=float, default=30, help="Preview degrees from -Y toward +X.")
     args = parser.parse_args()
-    if getattr(args, "loop", []) and (args.spec or set(args.loop) - set(args.action)):
+    if args.command == "image":
+        if not .1 <= args.depth <= 3:
+            parser.error("--depth must be between 0.1 and 3")
+        if args.layout and args.shape == "biped":
+            parser.error("Use the fitted biped or a custom --layout, not both")
+    if getattr(args, "loop", []) and set(args.loop) - set(args.action or []):
         parser.error("--loop must name a selected --action. Set loop inside JSON for --spec.")
     if getattr(args, "preview", None) and not 16 <= args.size <= 4096:
         parser.error("--size must be between 16 and 4096")
@@ -85,7 +109,8 @@ def run(args):
     stage = Path(tempfile.mkdtemp(dir=out.parent, prefix=".forge3d-"))
     try:
         report = run_worker(args, stage)
-        (stage / "animation.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        manifest = "duel.json" if args.command == "duel" else "animation.json"
+        (stage / manifest).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if os.path.lexists(out):
             raise FileExistsError(out)
         stage.rename(out)

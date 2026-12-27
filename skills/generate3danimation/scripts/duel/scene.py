@@ -1,0 +1,153 @@
+"""Build the editable short for the forge3d duel command."""
+from math import cos, sin, radians, exp
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Vector, Quaternion
+
+HERE = Path(__file__).resolve().parent
+MODEL = HERE.parents[2] / "generate3dmodel" / "scripts"
+if not (MODEL / "cultivator.py").is_file():
+    raise FileNotFoundError("Install generate3dmodel beside generate3danimation to build the duel.")
+sys.path.insert(0, str(MODEL))
+import cultivator
+from . import arena, spirits
+from .choreography import between, pose, HITS
+
+
+def camera(scene):
+    data = bpy.data.cameras.new("Moon gate")
+    cam = bpy.data.objects.new(data.name, data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    data.clip_end = 500
+    data.lens = 45
+    cam.rotation_mode = "QUATERNION"
+    # Frame, yaw, camera distance, lens height, subject X, subject Z, roll.
+    track = [
+        (1, -16, 8.6, 1.35, 0, 1.08, 0), (11, -3, 7.15, 1.29, 0, 1.21, 0),
+        (17, -6, 6.15, 1.00, 0, 1.09, -2), (21, -2, 6.13, 1.12, 0, 1.07, -2),
+        (31, 17, 6.83, 2.19, 0, .95, 4), (37, 14, 6.65, 1.86, 0, .94, 4),
+        (47, 0, 8.65, .88, 0, 1.1, 0),
+        (55, -6, 8.90, 1.76, 0, 2.1, -3), (66, -15, 8.58, 2.12, 0, 2.62, -4),
+        (75, -9, 7.85, 3.06, 0, 3.05, 0), (83, 7, 6.72, 2.72, 0, 2.93, 2),
+        (90, 21, 6.9, 3.43, 0, 2.57, 1), (101, 16, 8.92, 2.82, 0, .95, 0),
+        (107, 18, 8.00, 2.44, 0, 1.01, 0),
+        (108, -52, 3.44, 1.4, 1.77, 1.38, -6), (119, -45, 6.95, 1.55, 1.95, 1.72, -4),
+        (133, -37, 9.24, 1.75, 1.98, 1.88, 0),
+        (134, 13, 9.75, 2.49, .37, 1.86, 2), (145, 6, 8.45, 1.15, -.1, 1.46, 4),
+        (155, -7, 7.98, 1.93, -.32, 1.26, -3), (166, -14, 9.0, 2.9, -.46, 1.07, 0),
+        (180, -7, 8.39, 1.59, -.48, .99, 0)]
+    for f in range(1, scene.frame_end + 1):
+        yaw, dist, h, x, z, tilt = between(f, track)
+        shock = sum(exp(-.44*(f-k)) for k in (17, 32, 82, 144, 155) if f >= k)
+        cam.location = (x + dist*sin(radians(yaw)), -dist*cos(radians(yaw)), h+.091*shock*cos(3*f))
+        direction = Vector((x+.068*shock*sin(4*f), 0, z)) - cam.location
+        cam.rotation_quaternion = direction.to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), radians(tilt))
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_quaternion", frame=f)
+
+
+def render_setup(scene):
+    scene.render.engine = "CYCLES"
+    scene.render.resolution_x, scene.render.resolution_y = 1280, 720
+    scene.render.resolution_percentage = 100
+    scene.render.fps = 24
+    scene.cycles.samples = 24
+    scene.cycles.max_bounces = 3
+    scene.cycles.use_denoising = True
+    scene.render.use_persistent_data = True
+    scene.render.filepath = "//frames/duel_"
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGB"
+    if scene.view_settings.view_transform == "AgX":
+        scene.view_settings.look = "AgX - Medium High Contrast"
+    if hasattr(scene, "compositing_node_group"):
+        group = bpy.data.node_groups.new("Moonlight", "CompositorNodeTree")
+        group.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+        scene.compositing_node_group = group
+        out = group.nodes.new("NodeGroupOutput")
+    else:
+        scene.use_nodes = True
+        group = scene.node_tree
+        group.nodes.clear()
+        out = group.nodes.new("CompositorNodeComposite")
+    image = group.nodes.new("CompositorNodeRLayers")
+    halo = group.nodes.new("CompositorNodeGlare")
+    if halo.inputs.get("Type"):
+        halo.inputs["Type"].default_value = "Fog Glow"
+        halo.inputs["Quality"].default_value = "Medium"
+    else:
+        halo.glare_type = "FOG_GLOW"
+        halo.quality = "MEDIUM"
+    if halo.inputs.get("Threshold"):
+        halo.inputs["Threshold"].default_value = 1.25
+        halo.inputs["Size"].default_value = .54
+    else:
+        halo.threshold = 1.25
+        halo.size = 7
+    image.location = (-350, 100)
+    out.location = (290, 100)
+    group.links.new(image.outputs["Image"], halo.inputs["Image"])
+    group.links.new(halo.outputs["Image"], out.inputs[0])
+
+
+def make():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.frame_start, scene.frame_end = 1, 180
+    render_setup(scene)
+    fighters = [cultivator.make("jade"), cultivator.make("ember")]
+    # Travel and heading are keyed on the armature objects. Keep each rest
+    # mesh in its own character's space as they cross the stage.
+    for obj in scene.objects:
+        if obj.type == "MESH" and obj.find_armature() in fighters:
+            obj.parent = obj.find_armature()
+    tracks = [{}, {}]
+    for f in range(1, 181):
+        scene.frame_set(f)
+        for i, fighter in enumerate(fighters):
+            tracks[i][f] = pose(fighter, f, 1-2*i)
+    for f, _, hit in HITS:
+        scene.frame_set(f)
+        for fighter, samples in zip(fighters, tracks):
+            grip, tip = samples[f]
+            blade = fighter.pose.bones["Sword"]
+            actual = fighter.matrix_world @ blade.matrix @ Vector((0, 0, -1.12))
+            if (tip-actual).length > .005 or (Vector(hit)-grip).length > 1.12:
+                raise RuntimeError(f"Check blade alignment at frame {f} for {fighter.name}: {tip}, {actual}, {grip}")
+    arena.build()
+    spirits.build(tracks)
+    camera(scene)
+    for name, frame in (("Crossing blades", 1), ("Sword flight", 48), ("Thirteen swords", 108)):
+        scene.timeline_markers.new(name, frame=frame)
+    scene.frame_set(17)
+    bpy.ops.object.select_all(action="DESELECT")
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == "FILE_BROWSER" and area.spaces.active.params:
+                params = area.spaces.active.params
+                params.directory = b" "*len(params.directory)
+                params.directory = b"//"
+            if area.type == "VIEW_3D":
+                space = area.spaces.active
+                space.overlay.show_overlays = False
+                space.region_3d.view_perspective = "CAMERA"
+                space.shading.color_type = "MATERIAL"
+    return scene
+
+
+def build(dest):
+    from .export_pair import export
+    scene = make()
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest / "duel.blend"), compress=True)
+    export(dest / "duel.glb")
+    return {
+        "blender": bpy.app.version_string,
+        "fps": scene.render.fps,
+        "frames": scene.frame_end - scene.frame_start + 1,
+        "shots": {m.name: m.frame for m in sorted(scene.timeline_markers, key=lambda m: m.frame)},
+        "fighters": {o.name: len(o.data.bones) for o in scene.objects if o.type == "ARMATURE"},
+        "clashes": [f for f, _, _ in HITS],
+    }
