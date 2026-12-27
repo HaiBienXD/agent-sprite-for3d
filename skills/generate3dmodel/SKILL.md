@@ -9,6 +9,8 @@ Use the user's artwork or brief. Resolve `<skill-dir>` to this folder. The launc
 
 ## From artwork
 
+If the user supplies two images for a fight, use `generate3danimation` with `duel "first.png" "second.png" --output-dir "fight-v1"` directly. This creates two poseable GLBs, binds the weapons and exports a shared animated scene in one run. For independent static models, run this model skill once per image with separate output folders.
+
 Keep `generate3danimation` beside `generate3dmodel` for the shared image reconstruction scripts. Use the actual image as input. Prefer one connected, complete silhouette on transparent or flat contrasting background. Preserve the original when cleaning up a busy background.
 
 ```text

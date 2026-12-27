@@ -1,0 +1,66 @@
+{
+  "blender": "4.5.2 LTS",
+  "fps": 24,
+  "frames": 180,
+  "shots": {
+    "Crossing blades": 1,
+    "Sword flight": 48,
+    "Thirteen swords": 108
+  },
+  "fighters": {
+    "Fighter.A": 23,
+    "Fighter.B": 23
+  },
+  "clashes": [
+    17,
+    32,
+    82
+  ],
+  "sources": [
+    {
+      "image_size": [
+        1024,
+        1536
+      ],
+      "separation": "alpha",
+      "parts": [
+        "head",
+        "body",
+        "arm.L",
+        "arm.R",
+        "leg.L",
+        "leg.R"
+      ],
+      "depth": 1.2,
+      "vertices": 26910,
+      "fighter": "Fighter.A",
+      "rig": "biped",
+      "model": "fighter-a.glb",
+      "weapon": "hand",
+      "silk": true
+    },
+    {
+      "image_size": [
+        1024,
+        1536
+      ],
+      "separation": "alpha",
+      "parts": [
+        "head",
+        "body",
+        "arm.L",
+        "arm.R",
+        "leg.L",
+        "leg.R"
+      ],
+      "depth": 1.2,
+      "vertices": 24716,
+      "fighter": "Fighter.B",
+      "rig": "biped",
+      "model": "fighter-b.glb",
+      "weapon": "hand",
+      "silk": true
+    }
+  ],
+  "video": "duel.mp4"
+}

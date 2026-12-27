@@ -1,6 +1,6 @@
 ---
 name: generate3danimation
-description: Turn a character image into a textured 3D model, automatically fit a skeleton, bind skin weights and animate it in Blender. Also rig unbound 3D meshes or animate existing character and creature rigs. Deliver editable .blend actions and an animated GLB, with optional transparent renders. Use for image-to-3D, auto-rigging, gestures, walk cycles, xianxia sword duels and skeletal animation exports.
+description: Turn a character image into a textured 3D model, automatically fit a skeleton, bind skin weights and animate it in Blender. Also rig unbound 3D meshes or animate existing character and creature rigs. Deliver editable .blend actions and an animated GLB, with optional transparent renders. Use for image-to-3D, auto-rigging, gestures, walk cycles, two-image xianxia fights, kiếm tu đối kháng, and skeletal animation exports.
 ---
 
 # Generate 3D animation
@@ -8,6 +8,14 @@ description: Turn a character image into a textured 3D model, automatically fit 
 Work locally from the user's reference. Resolve `<skill-dir>` to the folder containing this file. The launcher needs Python 3.10+ and Blender with its glTF exporter. It uses the installed Blender's capabilities. Set `BLENDER_BIN` to a specific executable when necessary. No AI provider, account, model download or GPU is required.
 
 ## Pick the input
+
+**Two character images and a fight request.** Use both actual references in attachment order and keep the two skills installed side by side. The first fighter opens on the left. The second opens on the right. Run the pair through one command so both rigs, weapons and impacts share a timeline.
+
+```text
+python "<skill-dir>/scripts/forge3d.py" duel "first.png" "second.png" --output-dir "fight-v1" --video
+```
+
+Read [two-image duels](references/duels.md) for reference preparation, shape overrides, optional costumes and verification. Omit `--video` for assets alone. Check `duel.json` for the actual fit of each character. If the user supplies images, never run the no-image demo as a fallback.
 
 **Character image.** Use the actual attachment or file. When the user requests a model from an image, proceed through modeling, rigging, animation and export automatically. Start with the image command, using a fresh output folder. For a first visual check, both automatic rigs have an Idle clip.
 
@@ -29,7 +37,7 @@ python "<skill-dir>/scripts/forge3d.py" build "hero.glb" --auto --output-dir "he
 
 **Original character from a brief.** Create a clean reference in the requested style or author the mesh in Blender. For a pipeline check or the courier robot, `python "<skill-dir>/scripts/forge3d.py" demo --output-dir "courier"` generates the original weighted robot and three actions.
 
-**Xianxia sword duel.** Install the sibling `generate3dmodel` skill for the two original human characters. The following command builds the entire Moonlit Duel scene. Use it for this demo or when adapting the choreography to its compatible rigs.
+**Built-in xianxia demo without images.** Install the sibling `generate3dmodel` skill for the two original human characters. The following command builds the entire Moonlit Duel scene. Use it for this demo or when adapting the choreography to its compatible rigs.
 
 ```text
 python "<skill-dir>/scripts/forge3d.py" duel --output-dir "duel-v1"

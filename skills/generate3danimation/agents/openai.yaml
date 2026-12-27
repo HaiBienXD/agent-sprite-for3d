@@ -1,4 +1,4 @@
 interface:
   display_name: "Generate 3D Animation"
-  short_description: "Turn images into rigged, animated Blender and GLB characters"
-  default_prompt: "Use $generate3danimation to turn my character image into an animated 3D model and deliver the editable Blender file and GLB."
+  short_description: "Rig a drawing or animate two characters in a xianxia duel"
+  default_prompt: "Use $generate3danimation to rig my two character images, stage a xianxia duel and deliver the Blender scene, animated GLB and video."

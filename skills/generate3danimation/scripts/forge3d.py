@@ -41,6 +41,13 @@ def parse_args():
     inspect.add_argument("input", type=Path, help="A .blend, .glb, .gltf, .fbx or .obj file.")
     demo = commands.add_parser("demo", help="Build the courier robot with Idle, Walk and Wave.")
     duel = commands.add_parser("duel", help="Build the editable xianxia short with generate3dmodel.")
+    duel.add_argument("first", nargs="?", type=Path, help="First character drawing, starts on the left.")
+    duel.add_argument("second", nargs="?", type=Path, help="Second character drawing, starts on the right.")
+    duel.add_argument("--shape", nargs=2, choices=("auto", "biped", "free"), default=("auto", "auto"),
+                      help="Choose each rig independently, e.g. --shape biped free.")
+    duel.add_argument("--depth", type=float, default=1.0, help="Image mesh thickness (0.1 to 3).")
+    duel.add_argument("--silk", action="store_true", help="Add flowing sashes and hair ribbons to bipeds.")
+    duel.add_argument("--video", action="store_true", help="Also render 1080p with sound. Requires FFmpeg.")
     duel.add_argument("--output-dir", required=True, type=Path, help="New folder, never overwritten.")
     image = commands.add_parser("image", help="Model, rig and animate a character drawing.")
     image.add_argument("--shape", choices=("auto", "biped", "free"), default="auto",
@@ -66,10 +73,19 @@ def parse_args():
         cmd.add_argument("--size", type=int, default=320, help="Square preview size in pixels (default 320).")
         cmd.add_argument("--azimuth", type=float, default=30, help="Preview degrees from -Y toward +X.")
     args = parser.parse_args()
-    if args.command == "image":
+    if args.command == "duel":
+        if bool(args.first) != bool(args.second):
+            parser.error("Provide two character images together, or omit both to build Moonlit Duel.")
+        if not args.first and (args.silk or args.depth != 1 or tuple(args.shape) != ("auto", "auto")):
+            parser.error("--shape, --depth and --silk require two character images.")
+        if args.first:
+            for path in (args.first, args.second):
+                if not path.is_file():
+                    raise FileNotFoundError(path)
+    if args.command in ("duel", "image"):
         if not .1 <= args.depth <= 3:
             parser.error("--depth must be between 0.1 and 3")
-        if args.layout and args.shape == "biped":
+        if args.command == "image" and args.layout and args.shape == "biped":
             parser.error("Use the fitted biped or a custom --layout, not both")
     if getattr(args, "loop", []) and set(args.loop) - set(args.action or []):
         parser.error("--loop must name a selected --action. Set loop inside JSON for --spec.")
@@ -109,6 +125,10 @@ def run(args):
     stage = Path(tempfile.mkdtemp(dir=out.parent, prefix=".forge3d-"))
     try:
         report = run_worker(args, stage)
+        if args.command == "duel" and args.video:
+            from duel.video import render
+            render(blender_path(), stage)
+            report["video"] = "duel.mp4"
         manifest = "duel.json" if args.command == "duel" else "animation.json"
         (stage / manifest).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if os.path.lexists(out):

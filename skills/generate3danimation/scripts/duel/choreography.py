@@ -100,47 +100,106 @@ def pose(rig, f, sign):
     rig.rotation_euler.z = radians(sign*(90+spin))
     rig.keyframe_insert("location", frame=f)
     rig.keyframe_insert("rotation_euler", frame=f)
+    if rig.get("reference_rig") == "spine":
+        # A creature hovers next to its weapon and casts it independently.
+        # Keep its painted side visible during the pass.
+        facing = sign*cos(radians(spin))
+        rig.rotation_euler.z = radians(19*facing)
+        rig.location.z += max(.10, .93 - rig["body_height"]*.5) + .05*sin(.31*f)
+        rig.keyframe_insert("location", frame=f)
+        rig.keyframe_insert("rotation_euler", frame=f)
+        for i, name in enumerate(("Base", "Body", "Bend", "Tip")):
+            turn(name, 3*sin(.22*f-.47*i), 0, (3+i)*sin(.28*f-.62*i))
+        bpy.context.view_layer.update()
+        handle = Vector((rig.location.x+.48*facing, -.30, alt+1.22-.45*drop+.13*sin(f*.23)))
+        rotation = Matrix.Rotation(radians(sign*(90+spin)), 3, "Z")
+        return blade_pose(rig, f, sign, pitch, sweep, ride, handle,
+                          bones["Sword"].bone.matrix_local, rotation, alt)
+    fitted = rig.get("reference_rig") == "biped"
+    def neutral(side):
+        if not fitted:
+            return 0
+        axis = bones["UpperArm"+side].bone.vector
+        return degrees(atan2(axis.x, -axis.z))
+    leg = bones["Thigh.R"].length + bones["Shin.R"].length
+    length_scale = leg / .84 if fitted else 1
+    drop *= length_scale
+    reach *= length_scale
     pelvis = bones["Pelvis"]
     pelvis.location.y = -drop
     pelvis.keyframe_insert("location", frame=f)
+    if fitted:
+        facing = sign*cos(radians(spin))
+        twist = twist*.72 - facing*15
     turn("Chest", lean, twist, -5 * cos(f*.2))
-    turn("Head", -.83*lean + 4 + 6*sin(f*.24), -.8*twist, 3)
-    turn("UpperArm.R", arm, 0, 14 + 20*sin(f*.16)**2)
+    if fitted:
+        # Stabilize the head relative to the horizon as the torso twists.
+        chest = bones["Chest"].rotation_euler.to_matrix()
+        nod = radians(3 + lean*.14 + 6*sin(f*.24))
+        glance = radians(-facing*33 + twist*.14)
+        aim = Euler((nod, glance, radians(3*sin(.15*f))), "YXZ").to_matrix()
+        angles = (chest.transposed() @ aim).to_euler("XYZ")
+        turn("Head", *map(degrees, angles))
+    else:
+        turn("Head", -.83*lean + 4 + 6*sin(f*.24), -.8*twist, 3)
+    turn("UpperArm.R", arm, 0, neutral(".R") + 14 + 20*sin(f*.16)**2)
     turn("Forearm.R", -elbow)
     turn("Hand.R", -5)
-    turn("UpperArm.L", free, 0, -28-28*ride)
+    turn("UpperArm.L", free, 0, neutral(".L")-28-28*ride)
     turn("Forearm.L", -21 - 17 * cos(f*.26))
     turn("Hand.L", -12, -28, -10)
     for side, direction in ((".R", 1), (".L", -1)):
         # Two-link solve for level feet. Raise the forward knee in free flight.
         flight = max(0, air-ride)
-        lift = flight*(.30 if direction == 1 else .12)
+        lift = length_scale*flight*(.30 if direction == 1 else .12)
         forward = direction*reach
-        down = .84 - drop - lift
+        down = leg - drop - lift
         angle = degrees(atan2(-forward, down))
-        bend = degrees(acos(min(.9999, (down*down + forward*forward)**.5 / .84)))
+        bend = degrees(acos(min(.9999, (down*down + forward*forward)**.5 / leg)))
         turn("Thigh"+side, angle-bend)
         turn("Shin"+side, 2*bend)
         turn("Foot"+side, -angle-bend + flight*27)
-        turn("Robe"+side, 28 + wind*.78 + 9*direction, 0, direction*(12 + 6*sin(f*.21)))
-        turn("RobeTip"+side, -18 + 13*sin(f*.23+direction))
-    turn("Hair", 17+wind*.89, 0, 13*sin(f*.19))
-    turn("HairTip", -16+16*sin(f*.21), 0, 6*cos(f*.2))
+        if "Robe"+side in bones:
+            turn("Robe"+side, 28 + wind*.78 + 9*direction, 0, direction*(12 + 6*sin(f*.21)))
+            turn("RobeTip"+side, -18 + 13*sin(f*.23+direction))
+    if "Hair" in bones:
+        turn("Hair", 17+wind*.89, 0, 13*sin(f*.19))
+        turn("HairTip", -16+16*sin(f*.21), 0, 6*cos(f*.2))
     bpy.context.view_layer.update()
     sword = bones["Sword"]
     parent = bones["Hand.R"]
     rest = parent.matrix @ parent.bone.matrix_local.inverted() @ sword.bone.matrix_local
     handle = rig.matrix_world @ rest.translation
+    return blade_pose(rig, f, sign, pitch, sweep, ride, handle, rest,
+                      rig.matrix_world.to_quaternion(), alt)
+
+
+def blade_pose(rig, f, sign, pitch, sweep, ride, handle, rest, rotation, alt):
+    sword = rig.pose.bones["Sword"]
     angle = radians(pitch)
     aim = Vector((sin(radians(sweep))*cos(angle), -cos(radians(sweep))*cos(angle), sin(angle)))
-    aim = rig.matrix_world.to_quaternion() @ aim
+    aim = rotation @ aim
     for start, end, point in HITS:
         weight = contact(f, start, end)
         if weight:
+            delta = Vector(point)-handle
+            if rig.get("reference_rig") and delta.length > 1.02:
+                # A shorter reach needs an extra step into the lock. Keep
+                # the grip attached to the hand rather than stretching the arm.
+                lateral = Vector((delta.x, delta.y, 0))
+                allowed = max(0, 1.02**2 - delta.z**2)**.5
+                step = lateral.normalized() * (lateral.length - allowed)
+                step.z = delta.z - max(-1.02, min(1.02, delta.z))
+                step *= weight
+                rig.location += step
+                rig.keyframe_insert("location", frame=f)
+                bpy.context.view_layer.update()
+                handle += step
             aim = aim.lerp((Vector(point)-handle).normalized(), weight).normalized()
     if ride:
         # Detach from the hand for sword flight and summon it back on the dive.
-        handle = handle.lerp(rig.matrix_world @ Vector((0, .34, -.015)), ride)
+        mount = Vector((rig.location.x-sign*.34, rig.location.y, alt-.015))
+        handle = handle.lerp(mount, ride)
         aim = aim.lerp(Vector((sign, 0, 0)), ride).normalized()
     sword.rotation_mode = "QUATERNION"
     orient = aim.to_track_quat("-Y", "Z").to_matrix().to_4x4()

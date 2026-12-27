@@ -16,7 +16,7 @@ from . import arena, spirits
 from .choreography import between, pose, HITS
 
 
-def camera(scene):
+def camera(scene, sources):
     data = bpy.data.cameras.new("Moon gate")
     cam = bpy.data.objects.new(data.name, data)
     scene.collection.objects.link(cam)
@@ -41,6 +41,13 @@ def camera(scene):
         (180, -7, 8.39, 1.59, -.48, .99, 0)]
     for f in range(1, scene.frame_end + 1):
         yaw, dist, h, x, z, tilt = between(f, track)
+        # Let the defender lead the cut before revealing the whole stage.
+        if sources and f <= 9 and sources[1]["rig"] == "biped":
+            yaw, dist, h, x, z, tilt = between(f, [
+                (1, -39, 2.84, 1.42, 1.77, 1.46, 3), (6, -28, 3.93, 1.02, 1.54, 1.13, 4),
+                (9, -20, 5.40, 1.52, 1.23, 1.36, 1)])
+        if sources and sources[0]["rig"] == "spine" and 108 <= f < 119:
+            h, z = between(f, [(108, 1.16, .94), (119, 1.55, 1.72)])
         shock = sum(exp(-.44*(f-k)) for k in (17, 32, 82, 144, 155) if f >= k)
         cam.location = (x + dist*sin(radians(yaw)), -dist*cos(radians(yaw)), h+.091*shock*cos(3*f))
         direction = Vector((x+.068*shock*sin(4*f), 0, z)) - cam.location
@@ -93,12 +100,24 @@ def render_setup(scene):
     group.links.new(halo.outputs["Image"], out.inputs[0])
 
 
-def make():
+def make(job, dest):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.frame_start, scene.frame_end = 1, 180
     render_setup(scene)
-    fighters = [cultivator.make("jade"), cultivator.make("ember")]
+    sources = []
+    if job.get("first"):
+        from .fighters import fit
+        fighters = []
+        settings = scene.view_settings
+        color = settings.view_transform, settings.look, settings.exposure
+        for i, key in enumerate(("first", "second")):
+            fighter, info = fit(job[key], job["shape"][i], job["depth"], job["silk"], i, dest)
+            fighters.append(fighter)
+            sources.append(info)
+        settings.view_transform, settings.look, settings.exposure = color
+    else:
+        fighters = [cultivator.make("jade"), cultivator.make("ember")]
     # Travel and heading are keyed on the armature objects. Keep each rest
     # mesh in its own character's space as they cross the stage.
     for obj in scene.objects:
@@ -109,17 +128,26 @@ def make():
         scene.frame_set(f)
         for i, fighter in enumerate(fighters):
             tracks[i][f] = pose(fighter, f, 1-2*i)
-    for f, _, hit in HITS:
-        scene.frame_set(f)
-        for fighter, samples in zip(fighters, tracks):
-            grip, tip = samples[f]
-            blade = fighter.pose.bones["Sword"]
-            actual = fighter.matrix_world @ blade.matrix @ Vector((0, 0, -1.12))
-            if (tip-actual).length > .005 or (Vector(hit)-grip).length > 1.12:
-                raise RuntimeError(f"Check blade alignment at frame {f} for {fighter.name}: {tip}, {actual}, {grip}")
+    # Re-evaluate the keyed rig throughout each sword lock. Check that the
+    # contact point lies on both actual blades, not just within their reach.
+    for start, end, hit in HITS:
+        for f in range(start, end+1):
+            scene.frame_set(f)
+            for fighter, samples in zip(fighters, tracks):
+                grip, tip = samples[f]
+                blade = fighter.matrix_world @ fighter.pose.bones["Sword"].matrix
+                actual = blade @ Vector((0, 0, -1.12))
+                target = Vector(hit) - blade.translation
+                axis = (actual-blade.translation).normalized()
+                if ((actual-tip).length > .005 or (blade.translation-grip).length > .005
+                        or target.cross(axis).length > .005 or not 0 <= target.dot(axis) <= 1.12):
+                    raise RuntimeError(f"Check blade alignment at frame {f} for {fighter.name}")
     arena.build()
-    spirits.build(tracks)
-    camera(scene)
+    spirits.build(tracks, frost=bool(sources))
+    camera(scene, sources)
+    if sources:
+        from . import blossom
+        blossom.build()
     for name, frame in (("Crossing blades", 1), ("Sword flight", 48), ("Thirteen swords", 108)):
         scene.timeline_markers.new(name, frame=frame)
     scene.frame_set(17)
@@ -134,13 +162,13 @@ def make():
                 space = area.spaces.active
                 space.overlay.show_overlays = False
                 space.region_3d.view_perspective = "CAMERA"
-                space.shading.color_type = "MATERIAL"
-    return scene
+                space.shading.color_type = "TEXTURE" if sources else "MATERIAL"
+    return scene, sources
 
 
-def build(dest):
+def build(dest, job):
     from .export_pair import export
-    scene = make()
+    scene, sources = make(job, dest)
     bpy.ops.wm.save_as_mainfile(filepath=str(dest / "duel.blend"), compress=True)
     export(dest / "duel.glb")
     return {
@@ -150,4 +178,5 @@ def build(dest):
         "shots": {m.name: m.frame for m in sorted(scene.timeline_markers, key=lambda m: m.frame)},
         "fighters": {o.name: len(o.data.bones) for o in scene.objects if o.type == "ARMATURE"},
         "clashes": [f for f, _, _ in HITS],
+        **({"sources": sources} if sources else {}),
     }

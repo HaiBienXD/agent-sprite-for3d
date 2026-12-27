@@ -202,7 +202,7 @@ def generate(job):
 def main(job):
     if job["command"] == "duel":
         from duel.scene import build as build_duel
-        return build_duel(Path(job["output_dir"]))
+        return build_duel(Path(job["output_dir"]), job)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if job["command"] in ("image", "bind"):
         return generate(job)

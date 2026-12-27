@@ -137,7 +137,7 @@ def _material(image):
     return material
 
 
-def make(path: Path, style, depth):
+def make(path: Path, style, depth, *, resolution=180, reference="reference", wrap_cloth=False):
     if not path.is_file():
         raise FileNotFoundError(path)
     image = bpy.data.images.load(str(path), check_existing=False)
@@ -151,7 +151,7 @@ def make(path: Path, style, depth):
     first = np.array([x.min(), y.min()])
     extent = np.array([np.ptp(x) + 1, np.ptp(y) + 1])
     # Limit topology independently of texture resolution.
-    width, height = np.maximum(8, np.rint(180 * extent / extent.max()).astype(int))
+    width, height = np.maximum(8, np.rint(resolution * extent / extent.max()).astype(int))
     step = extent / [width, height]
     sx = np.floor(first[0] + (np.arange(width)+.5)*step[0]).astype(int)
     sy = np.floor(first[1] + (np.arange(height)+.5)*step[1]).astype(int)
@@ -172,7 +172,10 @@ def make(path: Path, style, depth):
         tx, ty = (first + coords * step).astype(int).T
         rim = pixels[::-1][ty.clip(0, h-1), tx.clip(0, w-1), :3]
         colors.append(_rear_colors(region, name, rgb, coords, rim, fade))
-        materials.extend([0]*count + [1]*(len(polygons)-count))
+        # Carry painted fabric around the sleeves, torso and boots during
+        # turns. Keep the back of the head free of mirrored facial features.
+        wrap = wrap_cloth and name not in ("head", "silhouette")
+        materials.extend([0]*count + [0 if wrap else 1]*(len(polygons)-count))
         points += [-width/2, 0, height]
         points *= 2 / max(width, height)
         if len(parts) > 1:
@@ -199,7 +202,7 @@ def make(path: Path, style, depth):
     # Pack under a relative name. Blender can retain the old absolute path
     # in the unused tail of its fixed-size string buffer.
     image.filepath_raw = " " * len(image.filepath_raw.encode())
-    image.filepath_raw = "//reference" + path.suffix.lower()
+    image.filepath_raw = "//" + reference + path.suffix.lower()
     data = path.read_bytes()
     image.pack(data=data, data_len=len(data))
     mesh.materials.append(_material(image))

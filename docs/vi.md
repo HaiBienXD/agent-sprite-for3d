@@ -2,6 +2,34 @@
 
 [English](../README.md) · [Tải cả dự án](https://github.com/HaiBienXD/agent-sprite-for3d/archive/refs/heads/main.zip) · [Xem phim có âm thanh](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/duel/duel.mp4)
 
+## Hai ảnh thành một trận đấu
+
+![Tuyết Lan và Hồng Liên ngự kiếm trên sân hoa đào](../examples/twin-moons/duel.webp)
+
+[Phim Full HD có âm thanh](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/twin-moons/duel.mp4) · [Cảnh Blender](../examples/twin-moons/duel.blend) · [GLB đấu đôi](../examples/twin-moons/duel.glb) · [Thông tin hai bộ xương](../examples/twin-moons/duel.json)
+
+| Nhân vật | Ảnh đầu vào | Model 3D có xương |
+| --- | --- | --- |
+| Tuyết Lan | [PNG](../examples/twin-moons/tuyet-lan.png) | [GLB](../examples/twin-moons/fighter-a.glb) |
+| Hồng Liên | [PNG](../examples/twin-moons/hong-lien.png) | [GLB](../examples/twin-moons/fighter-b.glb) |
+
+Cài hai skill cạnh nhau như hướng dẫn bên dưới. Đính kèm mỗi nhân vật một ảnh và gửi yêu cầu sau.
+
+> Dùng $generate3danimation dựng 3D hai nhân vật trong ảnh, gắn xương và cho họ đấu kiếm kiểu tu tiên như Twin Moons. Xuất video có âm thanh, cảnh Blender và GLB.
+
+Hoặc chạy lệnh sau từ thư mục dự án với Python 3.10 trở lên và Blender có bộ xuất glTF.
+
+```sh
+python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --depth 1.2 --silk --output-dir outputs/twin-moons --video
+```
+
+Đổi hai đường dẫn thành ảnh của bạn. Ảnh đầu là nhân vật bên trái khi giao kiếm, ảnh sau là đối thủ bên phải. Hai bên đổi vị trí khi bay qua nhau. Độ dày và phần khuất được ước lượng từ từng ảnh.
+
+- Dùng ảnh toàn thân, nền trơn hoặc trong suốt, tay chân tách rõ. Thêm `--shape biped biped` nếu cả hai bắt buộc phải cầm kiếm. Khi chọn tự động, hình liền khối có thể được gắn chuỗi xương để bay và điều khiển phi kiếm từ xa.
+- `--silk` thêm tà áo, dải lụa trên tóc và lặp họa tiết áo ra sau lưng. Bỏ tùy chọn này nếu muốn giữ nguyên trang phục.
+- `--video` cần FFmpeg có libx264 và AAC. Đặt `FFMPEG_BIN` trỏ đến file thực thi nếu cần. Bỏ tùy chọn này để xuất nhanh model, chuyển động và cảnh Blender.
+- Ảnh được nhúng vào file đầu ra. Kiểm tra quyền sử dụng trước khi chia sẻ. [Giấy phép MIT](../LICENSE) của dự án áp dụng cho mã nguồn, tài liệu và các tài nguyên mẫu gốc trong phạm vi quyền của dự án.
+
 ![Thanh Ngọc và Xích Diệm đấu kiếm dưới trăng](../examples/duel/duel.webp)
 
 ## Dựng lại trận đấu tu tiên
@@ -35,7 +63,7 @@ python skills/generate3danimation/scripts/forge3d.py image examples/pip/pip.png 
 
 - Ảnh tốt nhất có một nhân vật toàn thân, nền trong suốt hoặc nền trơn tương phản. Để có bộ xương 16 khớp, dùng dáng đứng chính diện, tay tách khỏi thân và hai chân có khe hở.
 - Với cá, linh vật hoặc hình dáng khác, công cụ có thể tự gắn chuỗi bốn xương và tạo Idle, Sway. Dùng `--preview Idle` nếu chưa biết loại xương. Với cánh, đuôi và nhiều chân, xem [cách đặt xương riêng](../skills/generate3danimation/references/fitting.md).
-- Công cụ ước lượng độ dày và màu mặt sau từ một ảnh. Đổi `--depth` hoặc sửa trực tiếp trong Blender nếu cần. Hai kiếm tu trong phim được dựng riêng bằng mã 3D.
+- Công cụ ước lượng độ dày và màu mặt sau từ một ảnh. Đổi `--depth` hoặc sửa trực tiếp trong Blender nếu cần. Hai kiếm tu của Moonlit Duel được dựng riêng bằng mã 3D. Twin Moons dựng hình từ hai ảnh đầu vào.
 - Chọn thư mục đầu ra mới cho mỗi lần chạy. Nếu máy có nhiều bản Blender, đặt biến môi trường `BLENDER_BIN` trỏ đến file thực thi cần dùng. Đã kiểm thử trên Windows với Blender 3.6.23, 4.5.2 và 5.1.2.
 
 Xem thêm [cách viết chuyển động riêng](../skills/generate3danimation/references/motion.md) và [giấy phép MIT](../LICENSE).

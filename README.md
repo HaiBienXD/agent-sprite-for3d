@@ -2,13 +2,41 @@
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> &nbsp; · &nbsp;
-  <a href="#moonlit-duel">Xianxia demo</a> &nbsp; · &nbsp;
+  <a href="#twin-moons">Two images → one duel</a> &nbsp; · &nbsp;
+  <a href="#moonlit-duel">Moonlit Duel</a> &nbsp; · &nbsp;
   <a href="#bring-your-own-character">Your character</a> &nbsp; · &nbsp;
   <a href="docs/vi.md">Tiếng Việt</a> &nbsp; · &nbsp;
   <a href="LICENSE">MIT</a>
 </p>
 
 **Turn a character drawing into a textured 3D mesh, fit a skeleton and export animation clips in one command.** Keep the Blender file to edit the rig. Take the GLB into your game. Both skills run locally with Python and Blender, with or without an AI assistant.
+
+## Twin Moons
+
+[![Tuyết Lan and Hồng Liên collide in midair above a blossom court, then summon a formation of swords](examples/twin-moons/duel.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/twin-moons/duel.mp4)
+
+**[1080p with sound](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/twin-moons/duel.mp4)** · [Edit the scene](examples/twin-moons/duel.blend) · [Animated pair](examples/twin-moons/duel.glb) · [Rig report](examples/twin-moons/duel.json)
+
+<table>
+<tr>
+<td align="center"><img src="examples/twin-moons/tuyet-lan.png" width="180" alt="Tuyết Lan in white and azure"><br><b>Tuyết Lan</b><br><a href="examples/twin-moons/tuyet-lan.png">PNG</a> · <a href="examples/twin-moons/fighter-a.glb">Rigged GLB</a></td>
+<td align="center"><img src="examples/twin-moons/hong-lien.png" width="180" alt="Hồng Liên in crimson and gold"><br><b>Hồng Liên</b><br><a href="examples/twin-moons/hong-lien.png">PNG</a> · <a href="examples/twin-moons/fighter-b.glb">Rigged GLB</a></td>
+<td><b>These two drawings are the inputs.</b><br><br>Each fighter gets her own mesh, painted texture and fitted skeleton. The skill places a sword in each hand and adjusts the steps to bring both blades together.<br><br>Try the first impact at frame 17, sword flight at 64 and the shield at 148. Both fighters share one animation clip in the GLB. The petals, sword trails and spells live in Blender.</td>
+</tr></table>
+
+### Stage your own duel
+
+Install Python 3.10+ and Blender with glTF export. From the repository root, replace the two paths below with your own images. Choose a new output folder for each run.
+
+```sh
+python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --depth 1.2 --silk --output-dir outputs/twin-moons --video
+```
+
+- **Just the assets?** Leave off `--video`. The 1080p render with stereo effects requires FFmpeg with libx264 and AAC. Set `FFMPEG_BIN` if needed.
+- **Preserve the costume?** Leave off `--silk`. It adds flowing sashes, head ribbons and a wraparound clothing texture for bipeds.
+- **A creature versus a person?** Each image gets its own fit. A connected silhouette with no clear limbs hovers and commands a floating sword. Use `--shape free biped` to force this pairing. For two sword-wielding humanoids, use `--shape biped biped` and two front-facing A-poses with separated limbs.
+
+[Two-image guide](skills/generate3danimation/references/duels.md) · [Source art and prompts](docs/artwork.md) · [How the choreography works](skills/generate3danimation/scripts/duel/choreography.py)
 
 ## Moonlit Duel
 
@@ -54,6 +82,7 @@ Copy **both folders** in [skills](skills) side by side into your assistant's ski
 | --- | --- |
 | [`$generate3dmodel`](skills/generate3dmodel/SKILL.md) | “Build a textured 3D model from this drawing. Give me the editable Blender mesh and a static GLB.” |
 | [`$generate3danimation`](skills/generate3danimation/SKILL.md) | “Use my drawing to model, rig and animate this character. Check the joints, render a preview and export the Blender file and animated GLB.” |
+| Two images | “Use $generate3danimation to rig both attached characters and stage a xianxia duel. Give me the video, Blender scene and animated GLB.” |
 | Both skills | “Rebuild Moonlit Duel. Show me the first sword clash and export both fighters together.” |
 
 No provider account, model weights, GPU or extra Python packages are required for the skills. Set `BLENDER_BIN` to a specific Blender executable if automatic discovery misses your installation.
@@ -95,5 +124,9 @@ The importer supports Blender, GLB, glTF and FBX. Unbound meshes can also use OB
 Tested on Windows with Blender **3.6.23**, **4.5.2** and **5.1.2**. The launchers inspect available exporter features. Other builds depend on their Python and glTF APIs. The included Blender files were saved in 4.5.2. Rebuild from source if your version cannot open them.
 
 The animation exporter reads back the GLB and checks the skin, action names, timing, joint movement, transforms and loop closure. Run the integration suite with `python -m unittest discover -s tests -v`. Check contacts and silhouette in your target engine before shipping.
+
+## License
+
+The [MIT license](LICENSE) covers the skills, code, documentation and original examples, including the drawings, models, animation and film assets, to the extent of the rights held by the project. Keep the copyright and license notice with redistributed copies or substantial portions. You retain your rights in your own inputs. Check permissions for any third-party artwork you supply, since those images are embedded in the exports.
 
 [Reference artwork and prompts](docs/artwork.md) · [Rig fitting](skills/generate3danimation/references/fitting.md) · [Motion format](skills/generate3danimation/references/motion.md) · [MIT license](LICENSE)

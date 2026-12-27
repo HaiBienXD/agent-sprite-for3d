@@ -127,7 +127,7 @@ def _skin(obj, regions, rig, arms, hip, neck, ankle):
     obj.modifiers.new("Skin", "ARMATURE").object = rig
 
 
-def bind(mesh_obj, bounds):
+def bind(mesh_obj, bounds, *, combat=False):
     """Return the fitted rig and Idle, Walk and Wave keys for a front-facing mesh."""
     regions = defaultdict(list)
     verts = mesh_obj.data.vertices
@@ -147,7 +147,7 @@ def bind(mesh_obj, bounds):
     neck = (bounds["head"][2] + bounds["body"][3]) / 2
     if not 0 < hip < neck < bounds["head"][3]:
         raise ValueError("Cannot locate the hips and neck. Use an upright front view.")
-    ankle = hip * .24
+    ankle = hip * (.135 if combat else .24)
     for part in leg_parts:
         floor = bounds[part][2]
         knee = (hip + ankle) / 2
@@ -162,6 +162,22 @@ def bind(mesh_obj, bounds):
     points = {name: [verts[i].co.copy() for i in ids] for name, ids in regions.items()}
     center = _center(points["body"], hip, .08 * hip)
     legs = {side: _center(points["leg" + side], hip * .75, hip * .08) for side in sides}
+    if combat:
+        # Standing references often have splayed boots. Align the centers of
+        # the soles with the knees before solving for lunges and sword flight.
+        for side, x in legs.items():
+            part = "leg" + side
+            delta = x - _center(points[part], ankle * .60, ankle * .42)
+            for i in regions[part]:
+                v = verts[i]
+                v.co.x += delta * max(0, min(1, (hip-v.co.z)/(hip-ankle)))
+                # Extend the forefoot along -Y. Gently flatten the sole so
+                # a full-body boot can plant at either end of a deep lunge.
+                toe = max(0, min(1, 1.22-v.co.z/ankle))
+                v.co.y -= min(.085, .6*ankle) * toe**2 * max(0, min(1, .5-v.co.y/ankle))
+                if v.co.z < .2*ankle:
+                    v.co.z *= max(0, v.co.z / (.2*ankle))**1.25
+        mesh_obj.data.update()
     arms = {side: _fit_arm(points["arm" + side], bounds["arm" + side]) for side in sides}
     rig = _skeleton(center, hip, neck, bounds["head"][3], ankle, legs, arms)
     _skin(mesh_obj, regions, rig, arms, hip, neck, ankle)

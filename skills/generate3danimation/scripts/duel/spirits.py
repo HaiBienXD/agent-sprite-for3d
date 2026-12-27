@@ -143,10 +143,10 @@ def flying_swords(teal, white):
                                          (strike-9, (t, .15, -.27*y)), (strike-3, (t, -.4*z, .25*y))])
 
 
-def build(samples):
+def build(samples, frost=False):
     rng = Random(27)
-    teal = light_material("Jade fire", (.015, 1, .70), 6.4)
-    red = light_material("Vermilion fire", (1, .055, .009), 7.5)
+    teal = light_material("Frost", (.035, .48, 1), 6.7) if frost else light_material("Jade fire", (.015, 1, .70), 6.4)
+    red = light_material("Vermilion fire", (1, .026, .10) if frost else (1, .055, .009), 7.5)
     gold = light_material("Spark", (1, .42, .045), 7)
     white = light_material("Lightning", (.73, .95, 1), 6)
     for track, mat in zip(samples, [teal, red]):
@@ -159,7 +159,7 @@ def build(samples):
     for i in range(5):
         burst(rng, (-.84, rng.uniform(-.53, .53), rng.uniform(.92, 1.65)), 143+i*3,
               .55 if i < 4 else 1.23, gold, teal)
-    flash((1.93, -.2, 1.9), 127, (.05, 1, .75), 85)
+    flash((1.93, -.2, 1.9), 127, (.06, .48, 1) if frost else (.05, 1, .75), 85)
     flash((-.8, -.25, 1.5), 138, (1, .085, .03), 126)
     for i, mat in enumerate((gold, teal)):
         dust = []

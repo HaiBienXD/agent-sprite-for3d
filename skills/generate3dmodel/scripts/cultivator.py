@@ -155,6 +155,7 @@ class _Builder:
             groups[name].add(ids, w, 'REPLACE')
         obj.modifiers.new("Sword forms", 'ARMATURE').object = rig
         bpy.context.view_layer.update()
+        return obj
 
 
 def _joint(upper, lower, z, blend=45):
@@ -386,11 +387,11 @@ def _head(m, ember):
                                    (s*228,330,1297,16),(s*275,387,1160,2)], flat=.3)
 
 
-def _jian(m, ember):
+def _jian(m, grip=(-265, 832)):
     # A ridged double-edged straight sword. At rest the hilt points toward
     # positive Y and the edge lies in the vertical plane.
     b = "Sword"
-    x, z = -265, 832
+    x, z = grip
     def shaft(paint, y0, y1, radius):
         m.stroke(b, paint, [(x,y0,z,radius),(x,y1,z,radius)], n=12)
     shaft("ink", -135, 205, 17)
@@ -428,6 +429,6 @@ def make(variant="jade"):
         _limbs(m, s, suffix, ember)
         _tails(m, s, suffix, ember)
     _head(m, ember)
-    _jian(m, ember)
+    _jian(m)
     m.finish(rig, _palette(ember))
     return rig
