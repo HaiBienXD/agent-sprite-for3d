@@ -60,6 +60,41 @@ def features(ref):
     return (mid-cx)/scale, (cy-eye)/scale, r/scale, mouth, _linear(skin), (mid,eye,r,w,h)
 
 
+def portrait(ref, fit, marks, reference):
+    """Map a high-resolution portrait to an existing full-body fit."""
+    from pathlib import Path
+    from zlib import crc32
+    from image_mesh import _material
+    path = Path(marks["image"])
+    data = path.read_bytes()
+    name = f"Face {crc32(data):08x}"
+    image = bpy.data.images.get(name)
+    if not image or not image.packed_file or image.packed_file.data != data:
+        image = bpy.data.images.load(str(path), check_existing=False)
+        image.name = name
+        image.filepath_raw = " "*len(image.filepath_raw.encode())
+        image.filepath_raw = "//"+reference+"-portrait"+path.suffix.lower()
+        image.pack(data=data,data_len=len(data))
+    w,h = image.size
+    if not isinstance(marks["eyes"],list) or len(marks["eyes"])!=3:
+        raise ValueError("Use eyes [left pupil x, right pupil x, shared y]")
+    left,right,row = marks["eyes"]
+    nose,lips,chin = marks["nose"], marks["lips"], marks["chin"]
+    if (not all(type(k) in (float,int) for k in (left,right,row,nose,lips,chin))
+            or not (0<left<right<w and 0<row<nose<lips<chin<=h)):
+        raise ValueError("Portrait landmarks must be ordered and inside the source image")
+    mid, unit = (left+right)*.5, (right-left)*.5
+    ref.face_pixels = np.empty((h,w,4),np.float32)
+    image.pixels.foreach_get(ref.face_pixels.ravel())
+    ref.face_paint = _material(image)
+    ref.face_paint.name = "Complexion"
+    ref.landmarks = (nose, lips, chin)
+    x = np.rint(mid+unit*np.r_[-1.07:-.5:20j,.5:1.07:20j]).astype(int).clip(0,w-1)
+    y = np.rint(row+unit*np.linspace(.46,.92,30)).astype(int).clip(0,h-1)
+    color = np.median(ref.face_pixels[::-1][y[:,None],x,:3],axis=(0,1))
+    return (fit[0],fit[1]+.004,fit[2]*.937, 1.77, _linear(color), (mid,row,unit,w,h))
+
+
 def _profile(x, t, mouth):
     """Front depth in half eye separations. t increases from brow to chin."""
     a = np.abs(x)
@@ -67,17 +102,21 @@ def _profile(x, t, mouth):
         return np.exp(-((a-center)/width)**2 - ((t-level)/height)**2)
     d = 2.93 - .156*a*a - .017*a**4
     d += .16*bell(0,1.9,-1.3,1.0) + .13*bell(1.06,.75,-.47,.235)
-    d -= .15*bell(.98,.61,.04,.38)
-    d += .135*bell(.98,.48,.035,.21) + .13*bell(1.08,.67,.57,.52)
+    d -= .186*bell(.98,.65,.04,.43)
+    lid = t + (a-.99)*.12
+    d += .154*bell(.98,.49,.035,.223) + .108*bell(1.12,.68,.58,.47)
+    d += .039*np.exp(-((lid+.125)/.079)**2 - ((a-.98)/.48)**4)
+    d -= .019*np.exp(-((lid+.245)/.052)**2 - ((a-.98)/.56)**4)
+    d += .028*np.exp(-((lid-.202)/.093)**2 - ((a-.98)/.53)**4)
     # Glabella, nasal bridge, tip, wings and subnasal fold.
     nose = mouth*.645
-    d += .075*bell(0,.41,-.22,.62) + .32*bell(0,.242,nose*.58,.66)
-    d += .455*bell(0,.282,nose-.12,.245) + .116*bell(.26,.14,nose,.135)
+    d += .075*bell(0,.41,-.22,.62) + .37*bell(0,.258,nose*.58,.70)
+    d += .396*bell(0,.298,nose-.12,.247) + .116*bell(.26,.14,nose,.135)
     d -= .05*bell(.18,.07,nose+.06,.052)
     # Philtrum, lip volumes, labiomental fold and chin.
     d += .095*bell(0,.66,mouth,.42) - .028*bell(0,.07,mouth-.25,.16)
-    d += .095*bell(.14,.28,mouth-.092,.073) + .129*bell(0,.405,mouth+.105,.095)
-    d -= .045*bell(0,.48,mouth,.042) + .083*bell(0,.38,mouth+.36,.13)
+    d += .079*bell(.14,.29,mouth-.084,.093) + .106*bell(0,.435,mouth+.107,.11)
+    d -= .031*bell(0,.55,mouth,.036) + .05*bell(0,.49,mouth+.36,.138)
     d += .076*bell(0,.60,mouth+.62,.27)
     d -= .23*_smooth((t-mouth-.12)/.9)
     return d
@@ -92,11 +131,11 @@ def _sculpt(ref, rig, fit):
         (-3.52,.18,.05,-.33), (-3.26,1.19,1.42,-1.63), (-2.65,1.92,2.36,-2.43),
         (-1.95,2.33,2.85,-2.84), (-1.28,2.46,3.02,-3.04), (-.64,2.40,3,-3.08),
         (0,2.30,2.93,-3), (.52,2.21,2.94,-2.78), (.94,2.06,2.94,-2.50),
-        (1.28,1.85,2.95,-2.06), (1.55,1.64,2.94,-1.55), (1.82,1.41,2.9,-.86),
-        (2.09,1.15,2.8,-.28), (2.28,.90,2.77,.26), (2.45,.64,2.71,.97),
-        (2.57,.44,2.63,1.58), (2.65,.30,2.5,1.97), (2.69,.17,2.36,2.15)])
+        (1.28,1.85,2.95,-2.06), (1.55,1.72,2.94,-1.42), (1.82,1.53,2.9,-.60),
+        (2.09,1.275,2.8,.14), (2.28,1.04,2.77,.70), (2.45,.77,2.71,1.32),
+        (2.57,.562,2.63,1.72), (2.65,.33,2.5,2.03), (2.69,.055,2.35,2.26)])
     levels[-7:,0] += np.clip(mouth-1.72,-.13,.19)
-    n, m = 176, 129
+    n, m = 200, 156
     rows = np.linspace(levels[0,0], levels[-1,0], m)
     def sample(v):
         y = np.interp(rows, levels[:,0], v)
@@ -111,7 +150,12 @@ def _sculpt(ref, rig, fit):
     blend = _smooth((t+2.65)/1.45)*_smooth((mouth+.95-t)/.68)
     blend *= _smooth((a-.08)/.83)*_smooth((2.15-abs(x))/.93)
     d += blend*(_profile(x, t, mouth)-d)
-    xyz = np.column_stack((cx+r*x, -r*d, eye-r*t))
+    # The same landmarks can describe distinct bone structure. Keep UVs
+    # in the measured coordinate system when adjusting face breadth.
+    jaw, bridge = getattr(ref, "structure", (1.,1.))
+    shape = 1+(jaw-1)*_smooth((t-.35)/1.3)
+    d += (bridge-1)*.77*np.exp(-((t-.81)/.59)**2-(x/.31)**2)
+    xyz = np.column_stack((cx+r*x*shape, -r*d, eye-r*t))
     i = np.arange(n*(m-1))
     j = i + 1 - n*(i%n == n-1)
     faces = np.column_stack((i, i+n, j+n, j)).tolist()
@@ -120,8 +164,27 @@ def _sculpt(ref, rig, fit):
     surface.from_pydata(xyz.tolist(), [], faces)
     surface.update()
     surface.polygons.foreach_set("use_smooth", [True]*len(faces))
-    surface.materials.append(ref.paint)
+    skin_mat = getattr(ref,"face_paint",ref.paint).copy()
+    skin_mat.name = "Portrait skin"
+    shader = skin_mat.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Roughness"].default_value = .56
+    sss = shader.inputs.get("Subsurface Weight") or shader.inputs.get("Subsurface")
+    if sss is not None and "Subsurface Scale" in shader.inputs:
+        sss.default_value = .07
+        shader.inputs["Subsurface Scale"].default_value = .0014
+    surface.materials.append(skin_mat)
     surface.materials.append(ref.rear)
+    eyes = skin_mat.copy()
+    eyes.name = "Tear film"
+    inputs = eyes.node_tree.nodes.get("Principled BSDF").inputs
+    inputs["Roughness"].default_value = .235
+    if "Subsurface Weight" in inputs:
+        inputs["Subsurface Weight"].default_value = 0
+    surface.materials.append(eyes)
+    lips = skin_mat.copy()
+    lips.name = "Lip satin"
+    lips.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = .366
+    surface.materials.append(lips)
     # Sample original brow, eyes, nose and lips at the measured landmarks.
     # Limit lateral UVs at the jaw to stay inside the painted cheek.
     mid, row, unit, w, h = projection
@@ -130,21 +193,42 @@ def _sculpt(ref, rig, fit):
     edge = _smooth((abs(x)/cap-.76)/.35)
     tx = x + edge*(np.sign(x)*cap*.92-x)
     ty = t - .11*_smooth((t-2.14)/.46)
-    uv = np.column_stack(((mid+unit*tx)/w, 1-(row+unit*ty)/h))
+    if hasattr(ref, "landmarks"):
+        nose,lips,chin = ref.landmarks
+        # Register four horizontal landmarks independently. Perspective
+        # foreshortens the chin more than the center of the face.
+        y = np.interp(t,[-2.,0,.38,mouth*.645,mouth,2.42,2.74],
+                     [row-2*unit,row,row+.38*unit,nose,lips,chin-.29*unit,chin-.06*unit])
+        edge = np.interp(t,[-1.8,-1.1,-.38,0,.7,1.44,1.96,2.29,2.68],
+                         [1.23,1.36,1.54,1.68,1.75,1.53,1.32,.98,.38])
+        tx = np.sign(x)*np.minimum(abs(x),edge)
+        uv = np.column_stack(((mid+unit*tx)/w, 1-y/h))
+    else:
+        uv = np.column_stack(((mid+unit*tx)/w, 1-(row+unit*ty)/h))
     corners = np.empty(len(surface.loops), np.int32)
     surface.loops.foreach_get("vertex_index", corners)
     surface.uv_layers.new(name="Reference").data.foreach_set("uv", uv[corners].astype('f').ravel())
     # Fade the edge of the portrait into sampled skin. The scalp under
     # the separate coiffure stays skin-colored when hair is hidden.
-    colors = _linear(ref.pixels[np.clip((uv[:,1]*h).astype(int),0,h-1),
+    pixels = getattr(ref,"face_pixels",ref.pixels)
+    colors = _linear(pixels[np.clip((uv[:,1]*h).astype(int),0,h-1),
                                 np.clip((uv[:,0]*w).astype(int),0,w-1),:3])
     def visibility(a, t):
         return _smooth((a-.48)/.27)*_smooth((t+1.72)/.86)*_smooth(
             (1.95-abs(x)-.41*_smooth(-t/.91))/.44)
     visible = visibility(a,t)
+    if hasattr(ref,"landmarks"):
+        visible = np.maximum(visible, _smooth((.94-abs(x))/.38)*_smooth((t+1.66)/.31)*_smooth(a/.7))
+        visible *= _smooth((edge+.13-abs(x))/.30)
     color = skin + visible[:,None]*(colors-skin)
     back_faces = np.r_[np.minimum(visible[i],visible[j+n]) < .999, True, True]
-    surface.polygons.foreach_set("material_index", back_faces.astype(np.int32))
+    indices = back_faces.astype(np.int32)
+    if hasattr(ref,"landmarks"):
+        u = abs(x[i])-1
+        v = t[i]+.14*u-.04
+        indices[:-2][((u/.457)**2+(v/.147)**2<1) & (a[i]>.55)] = 2
+        indices[:-2][((x[i]/.582)**2+((t[i]-mouth)/.16)**2<1) & (a[i]>.7)] = 3
+    surface.polygons.foreach_set("material_index", indices)
     rgba = np.ones((len(corners),4), np.float32)
     use = np.repeat(back_faces, [4]*len(i)+[n,n])
     rgba[use,:3] = color[corners[use]]

@@ -7,7 +7,30 @@ from pathlib import Path
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
+
+
+def standing_pose(sc,rig):
+    """Set the fourth study in a quiet stance, keeping the animated rig untouched."""
+    stand=rig.copy()
+    stand.data=rig.data.copy()
+    stand.animation_data_clear()
+    sc.collection.objects.link(stand)
+    stand.matrix_world=Matrix.Translation((1.515,0,0)) @ Matrix.Rotation(math.radians(-27),4,"Z")
+    angles={"Chest":(1,6,-2), "Head":(2,15,4),
+            "UpperArm.L":(3,-6,14), "Forearm.L":(-16,0,-2),
+            "UpperArm.R":(5,2,-10), "Forearm.R":(-28,-9,2),
+            "Thigh.L":(-6,2,0), "Shin.L":(9,0,0), "Foot.L":(-3,0,0)}
+    fingers={"Thumb":.22,"Index":.17,"Middle":.24,"Ring":.33,"Pinky":.39}
+    for bone in stand.pose.bones:
+        bone.matrix_basis=Matrix.Identity(4)
+        bone.rotation_mode="QUATERNION"
+        if bone.name in angles:
+            bone.rotation_quaternion=Euler(tuple(map(math.radians,angles[bone.name]))).to_quaternion()
+        elif "curl" in bone.bone:
+            amount=fingers[bone.name.split(".")[0]]
+            bone.rotation_quaternion=Quaternion().slerp(Quaternion(bone.bone["curl"]),amount)
+    return stand
 
 
 def studio():
@@ -27,6 +50,7 @@ def studio():
             o.hide_render = True
         else:
             bpy.data.objects.remove(o, do_unlink=True)
+    sc.view_settings.exposure = 0
     sc.render.use_compositing = False
     sc.render.use_persistent_data = True
     sc.render.image_settings.file_format = "PNG"
@@ -55,10 +79,10 @@ def studio():
         a.data.size=size
         a.data.color=color
         a.rotation_euler=(Vector((0,0,1.3))-a.location).to_track_quat("-Z","Y").to_euler()
-    light((1.6,-3.7,3.6),355,(1,.87,.77),3.4)
-    light((-2.5,-2.1,1.7),134,(.52,.74,1),2.4)
+    light((1.6,-3.7,3.6),340,(1,.87,.77),2.7)
+    light((-2.5,-2.1,1.7),88,(.52,.74,1),2.4)
     light((-.95,.97,2.7),139,(1,.68,.4),1.9)
-    light((1.5,1.1,1.1),123,(.26,.56,1),1.6)
+    light((1.5,1.1,1.1),85,(.26,.56,1),1.6)
     def render(name,width,height,span,goal,view):
         sc.render.resolution_x,sc.render.resolution_y=width,height
         cam.data.ortho_scale=span
@@ -66,10 +90,11 @@ def studio():
         cam.rotation_euler=(goal-cam.location).to_track_quat("-Z","Y").to_euler()
         sc.render.filepath=str(out/(name+".png"))
         bpy.ops.render.render(write_still=True)
-    # Four linked copies of each rest mesh. No surface is rebuilt.
+    # Each study links to the same surfaces. The final one uses a posed armature.
     levels = [("Body","Portrait"), ("Hair","Trousers","Boots"), ("Tunic","Bracers"),
               ("Belt","Armor","Crown","Earrings")]
     for label,rig in zip(("tuyet-lan","hong-lien"),rigs):
+        stand = standing_pose(sc,rig)
         visible = []
         for i,group in enumerate(levels):
             for key in sum(levels[:i+1],()):
@@ -77,8 +102,12 @@ def studio():
                     continue
                 obj=bpy.data.objects.new(key+" study",parts[rig][key].data)
                 sc.collection.objects.link(obj)
-                obj.location.x=(i-1.5)*1.01
-                obj.rotation_euler.z=math.radians((28,-16,12,-27)[i])
+                if i==3:
+                    obj.parent=stand
+                    obj.modifiers.new("Skin","ARMATURE").object=stand
+                else:
+                    obj.location.x=(i-1.5)*1.01
+                    obj.rotation_euler.z=math.radians((28,-16,12)[i])
                 visible.append(obj)
         render(label+"-layers",1920,1024,4.18,Vector((0,0,1)),(0,-1,.042))
         for obj in visible:
@@ -91,21 +120,27 @@ def studio():
             sc.collection.objects.link(obj)
             close.append(obj)
         eye=rig.data.bones["UpperLid.R"].head_local.z
-        render(label+"-portrait",760,920,.555,Vector((0,-.012,eye+.024)),
+        render(label+"-portrait",760,920,.54,Vector((0,-.012,eye+.026)),
                ((-.42 if label=="tuyet-lan" else .49),-1,.043))
         for obj in close:
             obj.hide_render=True
     # Sample fingers and hilt directly from the animated armatures.
     for rig,frame,side,offset,name in ((rigs[0],17,".R",(.26,-.27,.11),"grip"),
-                                      (rigs[1],130,".L",(-.28,-.1,-.04),"seal")):
+                                      (rigs[1],130,".L",(.25,-.065,.015),"seal")):
         sc.frame_set(frame)
         for obj in parts[rig].values():
             obj.hide_render=False
         bone=rig.pose.bones["Hand"+side]
         basis=rig.matrix_world @ bone.matrix @ bone.bone.matrix_local.inverted()
         goal=rig.matrix_world @ bone.head.lerp(bone.tail,.69)
-        view=basis.to_quaternion() @ Vector(offset)
-        render(name,760,460,.31,goal,view)
+        if name=="seal":
+            # Face the back of the raised hand from outside the shoulder.
+            tip=rig.pose.bones["Middle.03.L"].tail
+            goal=rig.matrix_world @ bone.head.lerp(tip,.49)
+            view=Vector(offset)
+        else:
+            view=basis.to_quaternion() @ Vector(offset)
+        render(name,760,460,.36 if name=="seal" else .34,goal,view)
         for obj in parts[rig].values():
             obj.hide_render=True
 

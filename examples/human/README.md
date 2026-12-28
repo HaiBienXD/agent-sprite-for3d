@@ -4,9 +4,17 @@
 
 ![Portraits, sword grip at frame 17 and casting hand at frame 130](details.webp)
 
+## From the drawing to a close-up
+
+The original full-length [Tuyết Lan](../twin-moons/tuyet-lan.png) and [Hồng Liên](../twin-moons/hong-lien.png) drawings establish the body proportions, wardrobe colors and embroidery. The head mesh has a modeled brow, eye sockets, cheekbones, nose, lips and chin. The optional [portrait sheet](portraits.png) adds finer painted features. It was generated from the original drawings, so details missing from those drawings are interpretations.
+
+![Tuyết Lan in the previous edition on the left and the updated edition on the right](before-after.webp)
+
+The earlier version is on the left. The right shows the new facial proportions, tapered hair, folded collar and studio lighting. Both images are renders of the 3D model. Lids, brows and jaw have bones. The irises are painted onto the surface, so changing gaze independently requires additional modeling.
+
 ## Inside the models
 
-Each row shows the same rest mesh with more layers visible. The first figure wears a plain foundation suit. Next come hair, trousers and boots, then the tunic and bracers. The last figure adds shoulder armor, belt, crown and earrings. Open the scene and filter the Outliner by `Fighter.A` or `Fighter.B` to edit the pieces. The sword and streamers have their own meshes and controls.
+Each row shows the same underlying meshes as the costume is assembled. The first figure wears a plain foundation suit. Next come hair, trousers and boots, then the tunic and bracers. The last figure relaxes the arms and fingers and adds shoulder armor, belt, crown and earrings. Open the scene and filter the Outliner by `Fighter.A` or `Fighter.B` to edit the pieces. The sword and streamers have their own meshes and controls.
 
 ### Tuyết Lan · [Source drawing](../twin-moons/tuyet-lan.png)
 
@@ -15,6 +23,12 @@ Each row shows the same rest mesh with more layers visible. The first figure wea
 ### Hồng Liên · [Source drawing](../twin-moons/hong-lien.png)
 
 ![Four stages of Hồng Liên’s model](hong-lien.webp)
+
+## Animation and game use
+
+Open the Blender timeline at frames **1** and **108** for the two close-ups or **17**, **32** and **82** for sword contact. The animated GLB carries both characters and the synchronized motion. The courtyard, camera, particles and magical effects stay in Blender. The individual GLBs keep each skeleton ready to pose.
+
+These are high-detail meshes for close-ups, around 153k and 159k source vertices respectively. Budget for seams and material splits on export. For a crowd or mobile game, create lower-detail meshes and bake the small ornaments. The two models share a portrait sheet. Use individual portrait files if separate exports must only contain one character’s artwork.
 
 ## Rebuild
 

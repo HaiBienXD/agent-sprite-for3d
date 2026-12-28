@@ -14,6 +14,10 @@ The four original drawings below were generated with a built-in image tool. The 
 
 > A single friendly stylized turquoise whale mascot called Fin, original polished 2D game character design on a genuine transparent background. Strict orthographic side view of a small whale swimming horizontally to the LEFT, with a big rounded head at LEFT and a short curved upturned tail ending in a compact forked fluke at RIGHT. Wide horizontal silhouette, body length twice its height. Cheerful large expressive midnight navy oval eye with two white highlights, a small cute curved smile, a single little golden yellow five-point star marking on the cheek beneath and to the right of the eye, soft cream belly. One clearly attached teardrop-shaped turquoise flipper angled diagonally down and back against the lower body. Graphic collectible sticker aesthetic, refined confident dark teal outline, beautifully balanced seafoam glints and clean cel-shaded turquoise color blocks. Full body centered in frame with clear margins on every side. One connected silhouette from nose to tail. No detached parts, no other objects, no water, no drops or spray, no bubbles, no floor, no scenery, no cast shadow, no text, no lettering, no white sticker border. Genuine alpha transparency around the whale.
 
+## Close-up artwork
+
+The [layered edition](../examples/human) also uses a [portrait sheet](../examples/human/portraits.png) generated from the two full-length drawings below. The new portraits interpret details too small to resolve in the inputs. The [design file](../examples/human/design.json) lists the facial landmarks in image pixels. Each GLB containing one of these faces embeds the entire sheet.
+
 ## Tuyết Lan
 
 [Twin Moons input](../examples/twin-moons/tuyet-lan.png)

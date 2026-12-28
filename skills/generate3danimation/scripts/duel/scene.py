@@ -24,6 +24,10 @@ def camera(scene, sources):
     data.clip_end = 500
     data.lens = 45
     cam.rotation_mode = "QUATERNION"
+    human = bool(sources and all(s.get("human") for s in sources))
+    if human:
+        data.dof.use_dof = True
+        data.dof.aperture_blades = 8
     # Frame, yaw, camera distance, lens height, subject X, subject Z, roll.
     track = [
         (1, -16, 8.6, 1.35, 0, 1.08, 0), (11, -3, 7.15, 1.29, 0, 1.21, 0),
@@ -48,9 +52,34 @@ def camera(scene, sources):
                 (9, -20, 5.40, 1.52, 1.23, 1.36, 1)])
         if sources and sources[0]["rig"] == "spine" and 108 <= f < 119:
             h, z = between(f, [(108, 1.16, .94), (119, 1.55, 1.72)])
+        if human:
+            # Let the camera take its focus from the live eye controls for
+            # each opening gesture, then pull back to show the blade contact.
+            close = (1 if f<=9 else 0 if 108<=f<119 else None)
+            mix = 0.
+            if close is not None:
+                scene.frame_set(f)
+                rig = scene.objects[sources[close]["fighter"]]
+                eyes = [rig.pose.bones["UpperLid"+side].head for side in (".L",".R")]
+                gaze = rig.matrix_world @ eyes[0].lerp(eyes[1],.5)
+                seconds = (f-1)/8 if close else (f-108)/11
+                mix = 1-seconds*seconds*(3-2*seconds)
+                x += mix*(gaze.x-.115-x)
+                z += mix*(gaze.z-.059-z)
+                h += mix*(gaze.z-.02-h)
+                yaw += mix*((-51 if close else -46)-yaw)
+                dist += mix*((1.52 if close else 1.66)-dist)
+            if 118<=f<=133:
+                x -= .28*exp(-((f-129)/6)**2)
+            data.dof.aperture_fstop = 2.35 - .53*mix
         shock = sum(exp(-.44*(f-k)) for k in (17, 32, 82, 144, 155) if f >= k)
         cam.location = (x + dist*sin(radians(yaw)), -dist*cos(radians(yaw)), h+.091*shock*cos(3*f))
         direction = Vector((x+.068*shock*sin(4*f), 0, z)) - cam.location
+        if human:
+            target = gaze-cam.location if mix else direction
+            data.dof.focus_distance = direction.length*(1-mix)+target.dot(direction.normalized())*mix
+            data.dof.keyframe_insert("focus_distance",frame=f)
+            data.dof.keyframe_insert("aperture_fstop",frame=f)
         cam.rotation_quaternion = direction.to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), radians(tilt))
         cam.keyframe_insert("location", frame=f)
         cam.keyframe_insert("rotation_quaternion", frame=f)
@@ -145,6 +174,22 @@ def make(job, dest):
                         or target.cross(axis).length > .005 or not 0 <= target.dot(axis) <= 1.12):
                     raise RuntimeError(f"Check blade alignment at frame {f} for {fighter.name}")
     arena.build()
+    if job.get("human"):
+        # Gently cool the fill and hold the highlights on satin and hair.
+        scene.world.color = (.031,.045,.096)
+        for obj in scene.objects:
+            if obj.type != "LIGHT":
+                continue
+            if obj.name.startswith("Lantern glow"):
+                obj.data.energy *= .55
+            elif obj.name == "Apricot fill":
+                obj.data.energy = 221
+            elif obj.name == "Cool key":
+                obj.data.energy = 447
+                obj.data.size = 3.15
+            elif obj.name == "Moon rim":
+                obj.data.energy = 618
+        scene.view_settings.exposure = -.3
     spirits.build(tracks, frost=bool(sources))
     camera(scene, sources)
     if sources:

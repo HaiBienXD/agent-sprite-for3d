@@ -33,26 +33,38 @@ class Layer:
         self.points, self.faces, self.uv, self.slots, self.palette = [], [], [], [], []
         self.weights = defaultdict(list)
 
-    def shell(self, rings, material, cap=True):
+    def shell(self, rings, material, cap=True, seam=None):
         if material not in self.palette:
             self.palette.append(material)
         slot = self.palette.index(material)
-        start, n = len(self.points), len(rings[0])
+        start = len(self.faces)
+        grid = [] if seam is None else [seam]
         for ring in rings:
-            for point, weights, uv in ring:
+            row = []
+            for sample in ring:
+                # A missing sample reserves an opening for a connected sleeve.
+                if sample is None:
+                    row.append(None)
+                    continue
+                point, weights, uv = sample
+                row.append(len(self.points))
                 for name, amount in weights:
                     if amount:
                         self.weights[name, amount].append(len(self.points))
                 self.points.append(tuple(point))
                 self.uv.append(uv)
-        for i in range(start,len(self.points)-n,n):
-            for k in range(n):
-                a,b = i+k,i+(k+1)%n
-                self.faces.append((a,b,b+n,a+n))
-        end = len(self.points)-n
+            grid.append(row)
+        for lower, upper in zip(grid, grid[1:]):
+            for i in range(len(lower)):
+                quad = lower[i-1],lower[i],upper[i],upper[i-1]
+                if None not in quad:
+                    self.faces.append(quad)
         if cap:
-            self.faces.extend((tuple(reversed(range(start,start+n))), tuple(range(end,end+n))))
-        self.slots.extend([slot]*(len(self.faces)-len(self.slots)))
+            if seam is None:
+                self.faces.append(tuple(reversed(grid[0])))
+            self.faces.append(tuple(grid[-1]))
+        self.slots.extend([slot]*(len(self.faces)-start))
+        return grid
 
     def finish(self):
         mesh = bpy.data.meshes.new(self.name)
@@ -128,58 +140,75 @@ class Tailor:
                     y += 5*f*np.exp(-(u/.19)**2-((t-.68)/.21)**2)
                 fold = max(0,.32-t)*.118 if cloth else 0.
                 flare = 1 + fold*cos(16*a+.16)
-                point = (self.hip.x+.001*w*u*flare*self.scale,.001*y*flare*self.depth,z)
+                at = z
+                if layer==self.coat or (layer==self.body and mat==self.base):
+                    # Fold at the collarbones and turn the seam down at the throat.
+                    dip = .056 if layer==self.coat else .016
+                    at -= dip*max(0,1-abs(u)*1.17)*max(0,f)*max(0,(t-.740)/.18)
+                    if layer==self.body:
+                        at -= .021*u*u*max(0,min(1.,(t-.73)/.097))
+                    if t<.4:
+                        at -= .006*(1-f)*max(0,1-t/.40)
+                point = (self.hip.x+.001*w*u*flare*self.scale,.001*y*flare*self.depth,at)
                 weights = _weight("Pelvis","Chest",(t-.09)/.43)
                 if layer==self.coat and t<.1:
                     influence = min(.94, max(0, (.1-t)/.19)) * min(1,2.4*abs(u))
                     weights = _weight("Pelvis","Thigh.L" if u>0 else "Thigh.R",influence)
                 if t>.9:
                     weights = _weight("Chest","Head",(t-.91)/.16)
-                uv = self.ref.uv("body",z,u) if cloth else (0,0)
+                uv = self.ref.uv("body",min(at, self.hip.z+.866*self.height),u) if cloth else (0,0)
                 ring.append((point,weights,uv))
             rings.append(ring)
-        layer.shell(rings,mat)
+        if layer==self.body and mat==self.base:
+            # Eight by eight quads give exactly one 32-point arm loop.
+            center = min(range(4,len(rings)-4), key=lambda i: abs(rings[i][0][0][2] -
+                         (self.hip.z+.757*self.height)))
+            for j in (n//4, 3*n//4):
+                for i in range(center-3,center+4):
+                    rings[i][j-3:j+4] = [None]*7
+            grid = layer.shell(rings,mat)
+            self.armholes = {}
+            corners = [(-4,0),(-4,-4),(4,-4),(4,4),(-4,4),(-4,0)]
+            for side,j,sign in ((".L",n//4,1),(".R",3*n//4,-1)):
+                seam = []
+                for (x,y),(a,b) in zip(corners,corners[1:]):
+                    steps = abs(a-x)+abs(b-y)
+                    for k in range(steps):
+                        col = j + sign*(x+k*(a-x)//steps)
+                        row = center + sign*(y+k*(b-y)//steps)
+                        seam.append(grid[row][col])
+                self.armholes[side] = seam
+        else:
+            layer.shell(rings,mat)
 
     def torso(self):
         # Fractions between pelvis and neck, radii and forward offsets in mm.
         frame = [(-.089,70,54,4),(-.043,136,90,6),(.054,167,104,9),
                  (.14,151,92,6),(.26,118,77,1),(.37,102,69,-4),
                  (.48,108,73,-5),(.60,134,87,-1),(.69,147,98,-4),
-                 (.77,153,90,0),(.823,178,78,2),(.859,161,69,1),
-                 (.88,125,63,1),(.91,74,54,1),(.937,48,47,0)]
+                 (.757,152,92,0),(.798,161,84,2),(.829,154,75,2),
+                 (.851,123,69,1),(.879,74,59,1),(.893,55,53,0),
+                 (.896,54,52,0),(.897,43,41,0)]
+        from human_cloth import clasp, collar, panels
         self.trunk(self.body,frame,self.base)
-        self.trunk(self.body,[(.89,66,51,0),(.94,46,43,0),(.986,43,43,0),
+        self.trunk(self.body,[(.755,52,50,0),(.832,69,64,0),(.88,56,52,0),
+                              (.922,49,46,0),(.986,43,43,0),
                               (1.035,45,46,0),(1.075,45,45,0)],self.skin)
-        hem = self.design["hem"]
-        coat = [(hem,203,137,3),(hem+.014,202,136,3),(.14,176,111,4),
+        hem = min(.060,self.design["hem"]+.076)
+        coat = [(hem,197,122,3),(hem+.014,195,121,3),(.14,171,106,4),
                 (.26,136,94,2),(.37,114,81,-4),(.48,120,85,-4),(.60,147,99,-1),
                 (.69,159,111,-4),(.77,166,103,0),(.827,188,90,2),(.859,172,84,1),
-                (.88,144,76,1),(.911,95,68,1),(.923,65,60,-1),(.950,59,55,-1)]
+                (.88,144,76,1),(.903,87,63,1),(.914,56,54,-1),(.92,51,50,-1)]
         self.trunk(self.coat,coat,self.ref.paint,True)
-        self.trunk(self.coat,[(hem-.002,205,139,3),(hem+.003,206,140,3),
-                              (hem+.011,205,139,3)],self.gold,rounded=False)
-        self.trunk(self.coat,[(.944,60,56,-1),(.950,61,56,-1),(.953,60,55,-1)],self.gold,
-                   rounded=False)
+        collar(self)
+        panels(self)
         if self.design["belt"]:
-            self.trunk(self.belt,[(.285,134,94,0),(.312,128,92,-3),(.36,122,88,-4),
+            self.trunk(self.belt,[(.285,137,98,0),(.312,128,92,-3),(.36,122,88,-4),
                                   (.405,122,88,-4),(.443,127,90,-4)],self.ref.paint,True)
-            for t,w,d in ((.285,135,95),(.443,128,92)):
+            for t,w,d in ((.285,138,99),(.443,129,93)):
                 self.trunk(self.belt,[(t-.006,w,d,-3),(t,w+1,d+1,-3),(t+.006,w,d,-3)],
                            self.gold,rounded=False)
-            self.jewel(self.belt,Vector((self.hip.x,-.102*self.depth,self.hip.z+.357*self.height)),
-                       .042, _weight("Pelvis","Chest",(.357-.09)/.43))
-
-    def jewel(self, layer, center, radius, weights):
-        for mat,scale,y in ((self.gold,1.,0),(self.trim,.77,-.006)):
-            rings = []
-            for v,r in ((-.35,.12),(-.14,.95),(-.03,1.),(.1,.89)):
-                rows = []
-                for j in range(4):
-                    a = j*pi/2
-                    rows.append((center+Vector((radius*r*scale*sin(a), y+v*radius,
-                                 -radius*r*scale*1.18*cos(a))), weights, (0,0)))
-                rings.append(rows)
-            layer.shell(rings,mat)
+            clasp(self)
 
     def arm(self, side):
         bones = self.rig.data.bones
@@ -189,7 +218,6 @@ class Tailor:
         lateral = Vector((axis.z,0,-axis.x))
         elbow = bones["UpperArm"+side].length/reach.length
         chain = ["Chest","UpperArm"+side,"Forearm"+side,"Hand"+side]
-        across = 1 if side==".L" else -1
         def sleeve(layer,rows,mat,cloth=False,smooth=True):
             rings = []
             for t,w,d,offset in (_rounded(rows) if smooth else rows):
@@ -199,17 +227,50 @@ class Tailor:
                 for j in range(32):
                     a = tau*j/32
                     u,f = sin(a), cos(a)
-                    drape = 1+.057*sin(86*t+.8*u)*np.exp(-((t-elbow)/.133)**2) if cloth else 1
+                    drape = 1.
+                    if cloth and layer==self.coat:
+                        drape += .061*sin(86*t+.8*u)*np.exp(-((t-elbow)/.133)**2)
+                        drape += .034*cos(63*t-2.7*u)*np.exp(-((t-.30)/.19)**2)
                     point = center + .001*float(drape)*(lateral*w*u*self.build - Vector((0,d*f*self.depth,0)))
-                    uv = self.ref.uv("arm"+side,min(pivot.z+.036,point.z),-u) if cloth else (0,0)
+                    uv = (0,0)
+                    if cloth:
+                        height = min(pivot.z+.036,point.z)
+                        if self.design["armor"]:
+                            # Sample unarmored fabric down the sleeve. Carry
+                            # the embroidered cuff through unchanged.
+                            blend = min(1.,max(0.,(t-.08)/.54))
+                            height = min(height, pivot.z-.155-.084*blend)
+                        uv = self.ref.uv("arm"+side,height,-u)
                     ring.append((point,weights,uv))
                 rings.append(ring)
-            layer.shell(rings,mat)
+            if layer==self.body and mat==self.base:
+                # Blend the shoulder from the chest loop to the deltoid.
+                # The armpit turns tightly, the outer shoulder sweeps higher.
+                seam = self.armholes[side]
+                bridge = []
+                for t in (.18,.36,.54,.72,.88):
+                    strip = []
+                    for index,(end,_,uv) in zip(seam,rings[0]):
+                        start = Vector(layer.points[index])
+                        radial = end - pivot - reach*rows[0][0]
+                        up = max(0., radial.z/.025)
+                        bend = pivot + radial*1.12 - reach*(.055+.05*up)
+                        point = start*(1-t)**2 + 2*(1-t)*t*bend + t*t*end
+                        weights = _weight("Chest","UpperArm"+side,t)
+                        strip.append((point,weights,uv))
+                    bridge.append(strip)
+                layer.shell(bridge+rings,mat,seam=seam)
+            else:
+                layer.shell(rings,mat)
         base = [(-.115,15,21,1),(-.078,46,46,1),(.008,58,60,1),(.105,50,54,1),
                 (.225,39,45,0),(.32,38,42,-3),(.445,32,34,1),(elbow,29,31,3),
                 (.61,33,39,0),(.685,36,41,-2),(.782,29,35,-1),(.92,21,27,0),
                 (.996,18,24,0),(1.036,15,21,0)]
-        sleeve(self.body,base,self.skin)
+        # Carry the underlayer across the deltoid and finish just below its
+        # insertion. Match the sleeve axes and skin weights with the tunic.
+        sleeve(self.body,[(.14,42,47,0)]+base[4:],self.skin)
+        sleeve(self.body,[(.083,56,60,1),(.115,53,57,1),(.18,47,52,0),(.205,46,50,0),
+                          (.212,46,50,0),(.212,40,45,0)],self.base)
         sleeve(self.coat,[(t,w+10,d+10,o) for t,w,d,o in base[:-2]],self.ref.paint,True)
         sleeve(self.cuffs,[(.695,45,52,-1),(.712,46,53,-1),(.84,39,45,0),
                            (.96,29,36,0),(1.035,25,32,0)],self.ref.paint,True)
@@ -217,24 +278,8 @@ class Tailor:
             sleeve(self.cuffs,[(t-.009,w,w+7,0),(t,w+1,w+8,0),(t+.009,w,w+7,0)],
                    self.gold,smooth=False)
         if self.design["armor"]:
-            # Overlapping independently beveled pauldrons. The outer edge
-            # flares above the arm so the shoulder can rotate under it.
-            for start,rad in ((.10,66),(.018,73),(-.08,80)):
-                for mat,steps in ((self.ref.paint,[(0,.79),(.05,1),(.122,1.06)]),
-                                  (self.gold,[(.11,1.07),(.124,1.09),(.134,1.04)])):
-                    rings = []
-                    for k,ratio in steps:
-                        ring = []
-                        for j in range(32):
-                            a = tau*j/32
-                            u,f = sin(a),cos(a)
-                            spike = max(0,-across*u)**5
-                            t = start+k-spike*.05
-                            pt = pivot + reach*t + (lateral*u-Vector((0,f,0)))*(.001*rad*ratio*(1+.22*spike))
-                            ring.append((pt, [("UpperArm"+side,1.)],
-                                         self.ref.uv("arm"+side, min(pivot.z+.035,max(pivot.z-.1,pt.z)),-u*.87)))
-                        rings.append(ring)
-                    self.armor.shell(rings,mat)
+            from human_armor import pauldrons
+            pauldrons(self, side)
 
     def leg(self,side):
         bone = self.rig.data.bones["Thigh"+side]
@@ -259,13 +304,18 @@ class Tailor:
                     if cloth:
                         y -= .0029*f*sin(123*t-u*1.54)*np.exp(-((t-.5)/.103)**2)
                     uv = self.ref.uv("leg"+side,min(hip.z*.826,max(.016,z)),v) if cloth else (0,0)
-                    ring.append(((x,y,z),weights,uv))
+                    if layer==self.boots and t>.30:
+                        # Let the upper cuff rise to a point at either side.
+                        crest=.039*(abs(u)**.61-.64)*min(1,(t-.3)/.067)
+                    else:
+                        crest=0.
+                    ring.append(((x,y,z+crest),weights,uv))
                 rings.append(ring)
             layer.shell(rings,mat)
         shank = [(0,31,37,5,0),(.07,33,40,6,0),(.17,39,51,11,0),
-                 (.29,51,61,15,1),(.38,47,54,8,0),(.46,40,44,-1,-3),
+                 (.29,51,61,15,1),(.38,47,53,8,1),(.46,40,44,-1,-4),
                  (.5,45,50,-6,-5),(.54,46,50,-5,-6),(.63,55,64,-9,-5),
-                 (.74,67,78,-10,-3),(.85,75,87,-2,-4),(.94,79,92,5,-16),
+                 (.74,66,76,-9,-1),(.85,76,87,-2,1),(.94,79,92,5,-16),
                  (1.01,65,75,5,-29),(1.055,45,55,5,-41),(1.08,24,35,5,-51)]
         def toe(z,w,d,offset):
             return (z-foot.z)/(hip.z-foot.z),w,d,offset,0
@@ -274,11 +324,11 @@ class Tailor:
         cover(self.pants,[(t,w+8,d+8,c,s) for t,w,d,c,s in shank[1:]],self.ref.paint,True)
         upper = [toe(.019,53,127,-67),toe(.046,53,128,-68),toe(.068,49,120,-60),
                  toe(.091,43,75,-21),toe(.13,42,53,1),(.142,49,59,8,0),
-                 (.258,61,72,14,0),(.329,64,71,13,0),(.381,60,67,8,0)]
+                 (.258,61,72,14,0),(.329,64,71,13,0),(.396,60,67,8,0)]
         cover(self.boots,upper,self.ref.paint,True)
         cover(self.boots,[toe(.001,52,125,-68),toe(.005,56,131,-68),
                           toe(.019,56,131,-68),toe(.025,54,129,-68)],self.leather,smooth=False)
-        for z,w,d,c in ((.024,55,130,-68),(foot.z+.38*(hip.z-foot.z),61,68,8)):
+        for z,w,d,c in ((.024,55,130,-68),(foot.z+.396*(hip.z-foot.z),61,68,8)):
             cover(self.boots,[toe(z-.005,w,d,c),toe(z,w+2,d+2,c),toe(z+.006,w,d,c)],
                   self.gold,smooth=False)
 

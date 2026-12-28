@@ -9,9 +9,14 @@ Work locally from the user's reference. Resolve `<skill-dir>` to the folder cont
 
 ## Pick the input
 
-**Human artwork.** For a person or a pair of people, read [layered humans](references/humans.md) first. Inspect each reference, author a matching design and run the image or duel command below with `--human --design "design.json"`. Prefer this for people, especially when the user requests separate hair, clothes, accessories, a shaped face or articulated hands. The design is one object for image and a two-object array for duel. Verify the base figure with the outer meshes hidden. The simpler commands below also support nonhuman artwork.
+**Human artwork.** Follow [layered humans](references/humans.md) in order. Fit the figure, shape the face, match hair and clothing, then pose the hands and body. For close shots, fit a detailed portrait if the face in the drawing lacks definition. Create `design.json` yourself with one object for a solo or two in input order for a duel. Use the corresponding command below. For flowing costume panels and streamers add `--silk` to the duel.
 
-**Two character images and a fight request.** Use both actual references in attachment order and keep the two skills installed side by side. The first fighter opens on the left. The second opens on the right. Run the pair through one command so both rigs, weapons and impacts share a timeline.
+```text
+python "<skill-dir>/scripts/forge3d.py" image "person.png" --human --design "design.json" --output-dir "person-v1"
+python "<skill-dir>/scripts/forge3d.py" duel "first.png" "second.png" --human --design "design.json" --output-dir "fight-v1" --video
+```
+
+**Two character images and a fight request.** Use both actual references in attachment order and keep the two skills installed side by side. The first fighter starts on the left and the second on the right. Run the pair through one command so both rigs, weapons and impacts share a timeline. For creatures or simple sprites use the following variant.
 
 ```text
 python "<skill-dir>/scripts/forge3d.py" duel "first.png" "second.png" --output-dir "fight-v1" --video

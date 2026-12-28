@@ -83,12 +83,12 @@ class _Hands:
             nail.append((c, u*r*width, -v*r*.148, [(names[-1], 1)]))
         self.loft(nail, 1, 12)
 
-    def fit(self, rig, side):
+    def fit(self, rig, side, glove):
         hand = "Hand" + side
         bone = rig.data.bones[hand]
         origin = bone.head_local.copy()
         axis = (bone.tail_local-origin).normalized()
-        scale = min(1.13, max(.87, bone.length/.15)) * .001
+        scale = min(1.04, max(.87, bone.length/.155)) * .001
         across = Vector((0, 1, 0))
         inward = axis.cross(across) * (1 if side == ".R" else -1)
         center = origin + axis*scale*18
@@ -109,6 +109,26 @@ class _Hands:
         # Thenar pad joining the thumb base to the palm.
         palm(0, [(6,-11,10,5,4), (16,-14,11,12,8), (31,-19,13,15,9),
                  (44,-21,12,15,7), (55,-18,10,10,5), (63,-15,9,4,3)])
+        if glove:
+            # Cover the metacarpals, leaving the distal fingers and grip visible.
+            def wrap(rings, mat):
+                rows=[]
+                for a,w,p,rw,rp in rings:
+                    rows.append((point(a,w,p), across*rw*scale, axis.cross(across)*rp*scale,
+                                 [(hand,1.)]))
+                glove.loft(rows,mat,24)
+            wrap([(-8,0,0,28,21),(10,0,0,32,22),(17,-2,0,35,22),
+                  (33,-4,0,41,21),(55,-3,-1,42,18),(72,0,-3,42,16),
+                  (78,-1,-3,41,16),(82,-3,-3,39,15)],0)
+            wrap([(3,0,0,32,23),(7,0,0,33,24),(10,0,0,33,24)],1)
+            wrap([(75,0,-3,42,17),(77,0,-3,42.5,17),(79,-1,-3,41,16)],1)
+            # Two rows of stitches follow the back of the hand.
+            for sign in (-1,1):
+                rows=[]
+                for a,w,p in ((9,11,22),(22,13,21),(35,14,20),(55,11,19),(71,4,19)):
+                    c=point(a,w*sign,-p)
+                    rows.append((c,across*scale*.8,axis.cross(across)*scale*1.2,[(hand,1.)]))
+                glove.loft(rows,1,6)
         # The thumb rests away from the index finger. Its base rotates into
         # opposition, placing the distal pad across the curled fingertips.
         rest = [point(14,-17,4), point(40,-41,18), point(59,-56,31), point(77,-64,43)]
@@ -154,15 +174,19 @@ class _Hands:
         finally:
             bpy.ops.object.mode_set(mode="OBJECT")
 
-    def join(self, body, skin):
+    def join(self, body, skin, leather=False):
         mesh = bpy.data.meshes.new("Articulated hands")
         mesh.from_pydata(self.points, [], self.faces)
         mesh.update()
         mesh.polygons.foreach_set("material_index", self.materials)
         mesh.polygons.foreach_set("use_smooth", [True]*len(mesh.polygons))
         nail = tuple(min(1, c*.93+t) for c,t in zip(skin,(.19,.055,.065)))
-        mesh.materials.append(_paint("Hands", skin))
-        mesh.materials.append(_paint("Nails", nail, roughness=.33))
+        if leather:
+            mesh.materials.append(_paint("Kidskin",skin,.08,.53))
+            mesh.materials.append(_paint("Hand piping",(.75,.42,.133),.61,.32))
+        else:
+            mesh.materials.append(_paint("Hands", skin,roughness=.62))
+            mesh.materials.append(_paint("Nails", nail, roughness=.33))
         obj = bpy.data.objects.new(mesh.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         for (name, weight), indices in self.weights.items():
@@ -176,11 +200,17 @@ class _Hands:
         bpy.context.view_layer.update()
 
 
-def build(body, rig, skin_rgb):
+def build(body, rig, skin_rgb, glove_color=None):
     """Construct both hands, returning the right grip in armature space."""
     hands = _Hands()
-    right = hands.fit(rig, ".R")
-    hands.fit(rig, ".L")
+    glove = _Hands() if glove_color is not None else None
+    right = hands.fit(rig, ".R",glove)
+    hands.fit(rig, ".L",glove)
+    if glove:
+        bracers = next(obj for obj in bpy.context.scene.objects
+                       if obj.type=="MESH" and obj.name.startswith("Bracers") and obj.find_armature()==rig)
+        color = (.028,.017,.025) if glove_color[0]>glove_color[2] else (.021,.034,.102)
+        glove.join(bracers,color,leather=True)
     hands.rig(rig)
     hands.join(body, skin_rgb)
     return right

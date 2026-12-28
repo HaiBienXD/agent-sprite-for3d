@@ -73,6 +73,31 @@ WARD = [
 HITS = [(17, 21, (0, 0, 1.54)), (32, 34, (0, 0, 1.02)), (82, 84, (0, 0, 3.18))]
 
 
+def _guard(f, sign):
+    # Fold the empty hand into a sword seal on the draw and the recovery.
+    # The two fighters take turns leading and answering the attacks.
+    return max(contact(f, 1, 5) if sign < 0 else 0,
+               contact(f, 30, 34) if sign < 0 else 0,
+               contact(f, 42, 46) if sign < 0 else 0,
+               contact(f, 60, 67) if sign > 0 else contact(f, 72, 74),
+               contact(f, 107, 131) if sign > 0 else contact(f, 115, 150),
+               contact(f, 175, 180) if sign < 0 else 0)
+
+
+def _seal(bones, f, weight):
+    if not weight:
+        return
+    for digit, curl in (("Thumb", .83), ("Index", .01), ("Middle", .05), ("Ring", .95), ("Pinky", 1)):
+        for i in range(1, 4):
+            bone = bones[f"{digit}.{i:02d}.L"]
+            closed = Quaternion().slerp(Quaternion(bone.bone["curl"]), curl)
+            if i == 1 and digit == "Index":
+                # Draw the index finger in alongside the middle finger.
+                closed = Quaternion((0, 0, 1), radians(-7.5)) @ closed
+            bone.rotation_quaternion = bone.rotation_quaternion.slerp(closed, weight)
+            bone.keyframe_insert("rotation_quaternion", frame=f)
+
+
 def pose(rig, f, sign):
     bones = rig.pose.bones
     human = rig.get("human")
@@ -100,6 +125,31 @@ def pose(rig, f, sign):
         if 22 < f < 32:
             pitch += 60 * contact(f, 25, 28)
     if human:
+        guard = _guard(f, sign)
+        # Lead the parry from the shoulder. The blade trails the hand, then
+        # tips past neutral after each lock before returning to guard.
+        press = max(contact(f, a, b) for a, b, _ in HITS)
+        recoil = max(contact(f, b+3, b+3) for _, b, _ in HITS)
+        load = max(contact(f, a-5, a-4) for a, _, _ in HITS)
+        twist += sign*(9*press - 12*recoil + 8*guard)
+        lean += sign*(5*press - 4*load) - 4*guard
+        arm += sign*(10*load - 7*press) + 6*recoil
+        elbow += 13*recoil + 5*load
+        pitch += 10*load - 12*recoil
+        # Keep a soft bend at the wrist as the hilt passes the hip on
+        # release and recall. Let the edge sweep out ahead of the hand.
+        draw = max(contact(f, 44, 49), contact(f, 71, 76))
+        sweep *= 1 - .61*draw
+        if sign < 0:
+            arm -= 22*contact(f, 1, 3)
+            elbow += 8*contact(f, 1, 4)
+        else:
+            arm += 22*contact(f, 23, 24)
+            cast = contact(f, 118, 135)
+            arm += 18*cast
+            elbow -= 7*cast
+            pitch -= 8*cast
+            sweep *= 1 - .61*contact(f, 163, 180)
         # Carry the sword around the outside on the turn. Crossing 180°
         # behind the back would snap the wrist into the opposite roll.
         sweep += 30 * contact(f, 5, 7)
@@ -130,7 +180,10 @@ def pose(rig, f, sign):
     def neutral(side):
         if not fitted:
             return 0
-        axis = bones["UpperArm"+side].bone.vector
+        joint = bones["UpperArm"+side].bone
+        # The shoulder angle is measured in armature space. Bone.vector
+        # alone is relative to the chest on a parented bone.
+        axis = joint.tail_local-joint.head_local if human else joint.vector
         return degrees(atan2(axis.x, -axis.z))
     leg = bones["Thigh.R"].length + bones["Shin.R"].length
     length_scale = leg / .84 if fitted else 1
@@ -142,12 +195,22 @@ def pose(rig, f, sign):
     if fitted:
         facing = sign*cos(radians(spin))
         twist = twist*.72 - facing*15
-    turn("Chest", lean, twist, -5 * cos(f*.2))
+    bank = -5 * cos(f*.2)
+    if human:
+        bank = 6*load - 7*press + sign*(5*guard - 3*recoil) + 3*sin(f*.11)
+    turn("Chest", lean, twist, bank)
     if fitted:
         # Stabilize the head relative to the horizon as the torso twists.
         chest = bones["Chest"].rotation_euler.to_matrix()
         nod = radians(3 + lean*.14 + 6*sin(f*.24))
         glance = radians(-facing*33 + twist*.14)
+        if human:
+            # Look into the attack and lead the body through the turn.
+            portrait = contact(f, 1, 3) if sign < 0 else contact(f, 107, 110)
+            tracking = contact(f, 93, 98) - .4*contact(f, 103, 106)
+            glance = radians(-facing*(10 + 24*portrait) + sign*tracking*38)
+            nod = radians(2 + 5*press - 4*load + 7*sign*contact(f, 85, 89)
+                          + 2*sin(.17*f + sign))
         aim = Euler((nod, glance, radians(3*sin(.15*f))), "YXZ").to_matrix()
         angles = (chest.transposed() @ aim).to_euler("XYZ")
         turn("Head", *map(degrees, angles))
@@ -156,15 +219,32 @@ def pose(rig, f, sign):
     turn("UpperArm.R", arm, 0, neutral(".R") + 14 + 20*sin(f*.16)**2)
     turn("Forearm.R", -elbow)
     turn("Hand.R", 0 if human else -5)
-    turn("UpperArm.L", free, 0, neutral(".L")-28-28*ride)
-    turn("Forearm.L", -21 - 17 * cos(f*.26))
-    turn("Hand.L", -12, -28, -10)
+    if human:
+        fold = _guard(f-.65, sign)
+        wrist = _guard(f-1.25, sign)
+        turn("UpperArm.L", free*(1-guard) + (-74 + 5*sin(.23*f))*guard, 47*guard,
+             neutral(".L")-22 - (15*press + 25*ride)*(1-guard))
+        turn("Forearm.L", (-23 - 12*cos(.21*f+sign))*(1-fold) - (98 + 5*sin(.23*f))*fold,
+             12*fold)
+        turn("Hand.L", -8 + 9*sin(.24*f)*(1-wrist), -34 + 19*wrist, 2 - 13*(1-wrist))
+    else:
+        turn("UpperArm.L", free, 0, neutral(".L")-28-28*ride)
+        turn("Forearm.L", -21 - 17 * cos(f*.26))
+        turn("Hand.L", -12, -28, -10)
     for side, direction in ((".R", 1), (".L", -1)):
         # Two-link solve for level feet. Raise the forward knee in free flight.
         flight = max(0, air-ride)
         lift = length_scale*flight*(.30 if direction == 1 else .12)
         forward = direction*reach
         down = leg - drop - lift
+        if human and sign < 0:
+            # The defender folds a different knee in the airborne lock.
+            if direction<0:
+                down -= .115*flight
+                forward *= 1-.31*flight
+            else:
+                down += .079*flight
+                forward *= 1-.15*flight
         angle = degrees(atan2(-forward, down))
         bend = degrees(acos(min(.9999, (down*down + forward*forward)**.5 / leg)))
         turn("Thigh"+side, angle-bend)
@@ -179,6 +259,7 @@ def pose(rig, f, sign):
     if human:
         import human_detail
         human_detail.pose(rig, f)
+        _seal(bones, f, wrist)
     bpy.context.view_layer.update()
     sword = bones["Sword"]
     parent = bones["Hand.R"]

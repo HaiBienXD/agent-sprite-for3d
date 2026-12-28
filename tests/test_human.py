@@ -136,7 +136,8 @@ class HumanPipeline(unittest.TestCase):
                             {p.split()[-1] for p in parts})
             self.assertFalse(doc.get("animations"))
             self.assertEqual(len(doc["skins"]), 1)
-            self.assertTrue(pictures(doc, data) == [image.read_bytes()])
+            portraits = designs.with_name("portraits.png")
+            self.assertTrue(set(pictures(doc, data)) == {image.read_bytes(), portraits.read_bytes()})
             self.assert_skin(doc, data, 0, FIGHTER)
 
         path = folder / "duel.glb"

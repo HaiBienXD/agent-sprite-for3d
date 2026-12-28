@@ -29,7 +29,8 @@ def _design(ref, fit, options):
               "hair_color": "".join(f"{round(c*255):02x}" for c in hair),
               "gem": "bc203e" if warm else "479df8",
               "crown": "none", "earrings": False, "armor": False,
-              "belt": True, "hem": -.05, "build": 1.0}
+              "belt": True, "hem": -.05, "build": 1.0, "gloves": False,
+              "jaw": 1., "bridge": 1.}
     if options:
         unknown = options.keys() - design.keys()
         if unknown:
@@ -41,10 +42,10 @@ def _design(ref, fit, options):
             raise ValueError(f"Choose {key} from {allowed}")
     if design["crown"] != "none" and design["hair"] != "bun":
         raise ValueError("These crown mounts require the bun hairstyle")
-    for key in ("earrings","armor","belt"):
+    for key in ("earrings","armor","belt","gloves"):
         if type(design[key]) is not bool:
             raise ValueError(f"Use a boolean for {key}")
-    for key,lo,hi in (("hem",-.18,.08),("build",.85,1.18)):
+    for key,lo,hi in (("hem",-.18,.08),("build",.85,1.18),("jaw",.89,1.12),("bridge",.85,1.15)):
         if type(design[key]) not in (int,float) or not lo <= design[key] <= hi:
             raise ValueError(f"Use a value between {lo} and {hi} for {key}")
     for key in ("gem","hair_color"):
@@ -56,14 +57,21 @@ def _design(ref, fit, options):
 def make(path, depth, reference="reference", design=None):
     ref = Reference(path,reference)
     fit = human_face.features(ref)
-    design = _design(ref,fit,design)
+    options = dict(design or {})
+    closeup = options.pop("portrait",None)
+    design = _design(ref,fit,options)
+    if closeup:
+        from pathlib import Path
+        fit = human_face.portrait(ref, fit, closeup, reference)
+        design["portrait"] = {**closeup,"image":Path(closeup["image"]).name}
+    ref.structure = design["jaw"],design["bridge"]
     palette = dict(design)
     for key in ("gem","hair_color"):
         rgb = bytes.fromhex(design[key].lstrip("#"))
         palette[key] = human_face._linear(np.array(list(rgb))/255)
     rig,spec = ref.skeleton(fit)
     body = human_body.Tailor(rig,ref,fit,palette,depth).finish()
-    grip = human_hands.build(body,rig,fit[4])
+    grip = human_hands.build(body,rig,fit[4],palette["gem"] if design["gloves"] else None)
     human_face.build(ref,rig,fit)
     if design["hair"] != "none":
         human_hair.build(rig,fit,palette["hair_color"],design["hair"])

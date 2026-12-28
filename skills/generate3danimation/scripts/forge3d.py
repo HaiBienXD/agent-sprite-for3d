@@ -49,6 +49,20 @@ def read_design(parser, args, *, pair=False):
             parser.error("Duel --design requires a JSON array of two objects in fighter order.")
     elif not isinstance(design, dict):
         parser.error("Image --design requires a single JSON object.")
+    for item in design if pair else [design]:
+        if "portrait" not in item:
+            continue
+        portrait = item["portrait"]
+        required = {"image","eyes","nose","lips","chin"}
+        if not isinstance(portrait,dict) or set(portrait) != required or not isinstance(portrait["image"],str):
+            parser.error("A portrait needs image, eyes, nose, lips and chin")
+        relative = Path(portrait["image"])
+        if relative.is_absolute() or ".." in relative.parts or relative.suffix.lower() not in (".png",".jpg",".jpeg"):
+            parser.error("Place the portrait PNG or JPEG beside the design file")
+        source = (args.design.parent / relative).resolve()
+        if not source.is_relative_to(args.design.parent.resolve()) or not source.is_file():
+            parser.error(f"Missing portrait in the design folder: {relative}")
+        portrait["image"] = str(source)
     return design
 
 

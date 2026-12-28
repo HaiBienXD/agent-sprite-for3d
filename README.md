@@ -14,15 +14,19 @@
 
 ## Layered characters
 
-[![Tuyết Lan with a lotus crown and Hồng Liên with a phoenix crown. Between them, a hand grips a sword and two fingers form a spell.](examples/human/details.webp)](examples/human)
+[![Tuyết Lan and Hồng Liên face off in a moonlit courtyard, trade sword blows and summon a flight of blades.](examples/human/duel.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)
 
 **[Watch the new duel in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)** · [Edit in Blender](examples/human/duel.blend) · [Animated GLB](examples/human/duel.glb) · [Tuyết Lan](examples/human/fighter-a.glb) · [Hồng Liên](examples/human/fighter-b.glb)
+
+[![Tuyết Lan and Hồng Liên flank close-ups of a sword grip and a two-finger seal.](examples/human/details.webp)](examples/human)
+
+Tuyết Lan wears overlapping lotus petals. Hồng Liên wears gold phoenix feathers. Their armor moves with the upper arms so they can raise a sword without lifting the whole collar. Pause at **frame 17** for the grip and **108** for Tuyết Lan’s casting gesture.
 
 Open the Blender scene and search the Outliner for **Fighter.A**. Hide her armor, take off the crown or change the hair. A complete rigged figure stays underneath. Each fighter has **13 separate meshes and 60 bones**, including three joints on every finger and controls for the jaw, eyelids and brows.
 
 ![Tuyết Lan shown as the same model with progressively more layers visible, from fitted base suit through hair, tunic and armor](examples/human/tuyet-lan.webp)
 
-The `--human` builder measures a front view, constructs the body around joint locations and maps facial features and fabric patterns onto new surfaces. A vision assistant can inspect both drawings and write a [design file](examples/human/design.json) for the hair, proportions and equipment. The CLI also works with the design omitted.
+The `--human` builder measures a full-length front view and constructs the body around the joints. A vision assistant can write a [design file](examples/human/design.json) for each character’s proportions, hair and equipment. One drawing per person is enough to start. For the close-ups here, we also generated a [portrait sheet](examples/human/portraits.png) from the two drawings and aligned the eyes, nose, lips and chin to the modeled faces. [Compare the two versions](examples/human/before-after.webp).
 
 ```sh
 python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --human --design examples/human/design.json --silk --output-dir outputs/layered

@@ -9,9 +9,17 @@ Use the user's artwork or brief. Resolve `<skill-dir>` to this folder. The launc
 
 ## From artwork
 
-For a human, follow [layered human modeling](../generate3danimation/references/humans.md). Read the image, write the matching design, and use `image "person.png" --human --design "design.json" --output-dir "person-v1"`. Check the complete body under the separately selectable outfit and hair. This command keeps the modeled parts and removes the fitting rig. To keep the skeleton or animate the model, use the sibling animation skill directly with the original drawing, `--human` and the same design.
+For a human, follow [layered human modeling](../generate3danimation/references/humans.md). Match the underlying figure first. Fit the jaw and nose to the character and add an optional detailed portrait for close shots. Then match the hair, costume, gloves and accessories. Write the design from the reference and use the following command for an editable static model.
 
-If the user supplies two images for a fight, use `generate3danimation` with `duel "first.png" "second.png" --output-dir "fight-v1"` directly. This creates two poseable GLBs, binds the weapons and exports a shared animated scene in one run. For independent static models, run this model skill once per image with separate output folders.
+```text
+python "<skill-dir>/scripts/forge_model.py" image "person.png" --human --design "design.json" --output-dir "person-v1"
+```
+
+This command removes the fitting rig. For a poseable model, use the sibling animation skill directly with the original drawing, `--human` and the same design.
+
+For a fight between two people, author two designs in one JSON array and use `generate3danimation` with `duel "first.png" "second.png" --human --design "pair.json" --output-dir "fight-v1"`. This creates two poseable GLBs, binds the weapons and exports a shared animated scene in one run. For independent static models, run this model skill once per image with separate output folders and designs.
+
+## Creatures and simple silhouettes
 
 Keep `generate3danimation` beside `generate3dmodel` for the shared image reconstruction scripts. Use the actual image as input. Prefer one connected, complete silhouette on transparent or flat contrasting background. Preserve the original when cleaning up a busy background.
 

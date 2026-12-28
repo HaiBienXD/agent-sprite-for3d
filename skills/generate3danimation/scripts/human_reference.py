@@ -43,6 +43,13 @@ class Reference:
         image.pack(data=data, data_len=len(data))
         self.paint = _material(image)
         self.rear = _back_material()
+        # The compact GLB uses the original paint. In Cycles the fabric
+        # also catches grazing light along the woven surface.
+        inputs = self.paint.node_tree.nodes.get("Principled BSDF").inputs
+        inputs["Roughness"].default_value = .68
+        sheen = inputs.get("Sheen Weight") or inputs.get("Sheen")
+        if sheen is not None:
+            sheen.default_value = .12
         for screen in bpy.data.screens:
             for area in screen.areas:
                 if area.type == "FILE_BROWSER" and area.spaces.active.params:
@@ -76,7 +83,7 @@ class Reference:
         bounds = self.bounds
         neck = (bounds["head"][2]+bounds["body"][3])*.5
         shoulder = (bounds["arm.L"][3]+bounds["arm.R"][3])*.5
-        hip = float(np.clip(min(bounds[name][3] for name in ("leg.L","leg.R"))-.025,
+        hip = float(np.clip(min(bounds[name][3] for name in ("leg.L","leg.R"))-.011,
                             neck*.573, neck*.65))
         ankle = hip*.092
         center = float(np.mean(self.span("body", (neck+hip)*.5)))
@@ -86,14 +93,14 @@ class Reference:
             z, a, b = self.bands[name]
             pts = [Vector((x,0,q)) for q,l,h in zip(z,a,b) for x in (l,h)]
             pivot, _, length = _fit_arm(pts, bounds[name])
-            pivot.z = min(neck-.09, shoulder-.09)
+            pivot.z = min(neck-.09, shoulder-.101)
             pivot.x = center + sign*float(np.clip((pivot.x-center)*sign,.15,.24))
             distal = z.min()+.175*(pivot.z-z.min())
             axis = (Vector((np.mean(self.span(name,distal)),0,distal))-pivot).normalized()
             length = float(np.clip(max(axis.dot(p-pivot) for p in pts), .53,.84))
             arms[side] = pivot, axis, length
             leg = np.mean(self.span("leg"+side,hip*.75))
-            legs[side] = center + sign*float(np.clip((leg-center)*sign,.088,.109))
+            legs[side] = center + sign*float(np.clip((leg-center)*sign,.088,.102))
         rig = _skeleton(center,hip,neck,bounds["head"][3],ankle,legs,arms)
         spec = biped_spec(hip-ankle,min(14,degrees(atan2(.16*(hip-ankle),.2))))
         _adapt_arms(spec,arms,bounds)

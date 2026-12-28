@@ -1,10 +1,52 @@
 [
   {
-    "hair": "bun", "hair_color": "#ece6f6", "crown": "lotus", "gem": "#2a99ed",
-    "earrings": true, "armor": true, "belt": true, "hem": -0.07, "build": 0.97
+    "hair": "bun",
+    "hair_color": "#c3bfce",
+    "crown": "lotus",
+    "gem": "#3461a3",
+    "earrings": true,
+    "armor": true,
+    "belt": true,
+    "hem": -0.07,
+    "build": 0.97,
+    "portrait": {
+      "image": "portraits.png",
+      "eyes": [
+        305,
+        612,
+        395
+      ],
+      "nose": 612,
+      "lips": 718,
+      "chin": 878
+    },
+    "gloves": true,
+    "jaw": 1.049,
+    "bridge": 1.043
   },
   {
-    "hair": "bun", "hair_color": "#39202a", "crown": "phoenix", "gem": "#e41236",
-    "earrings": true, "armor": true, "belt": true, "hem": -0.04, "build": 0.94
+    "hair": "bun",
+    "hair_color": "#2d1b24",
+    "crown": "phoenix",
+    "gem": "#b71d2c",
+    "earrings": true,
+    "armor": true,
+    "belt": true,
+    "hem": -0.04,
+    "build": 0.94,
+    "portrait": {
+      "image": "portraits.png",
+      "eyes": [
+        1188,
+        1495,
+        395
+      ],
+      "nose": 612,
+      "lips": 718,
+      "chin": 878
+    },
+    "gloves": true,
+    "jaw": 0.958,
+    "bridge": 0.93
   }
 ]
