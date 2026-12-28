@@ -8,6 +8,7 @@ import cultivator
 import free_rig
 import image_mesh
 import image_rig
+from .export_pair import bound_meshes, verify_bindings
 
 
 def _streamers(m, hips, neck, crown, width, head_radius):
@@ -34,14 +35,16 @@ def _streamers(m, hips, neck, crown, width, head_radius):
     return sx, sz, base*.001, root_y*.001, hinge*.001, span*.001
 
 
-def _equipment(rig, body, bounds, red, silk):
+def _equipment(rig, body, bounds, red, silk, grip=None):
     humanoid = "head" in bounds
     parts = cultivator._Builder()
+    separate = rig.get("human")
+    silk_parts = cultivator._Builder() if separate and silk else parts
     bones = rig.data.bones
-    if humanoid:
+    if humanoid and grip is None:
         hand = bones["Hand.R"]
         grip = hand.head_local.lerp(hand.tail_local, .63)
-    else:
+    elif not humanoid:
         grip = Vector((0, 0, .93))
     if silk and humanoid:
         waist = bones["Pelvis"].head_local.z
@@ -49,7 +52,7 @@ def _equipment(rig, body, bounds, red, silk):
         top = bones["Head"].tail_local.z
         width = min(.32, max(.10, (bounds["body"][1] - bounds["body"][0])*.44))
         radius = (bounds["head"][1]-bounds["head"][0])*.5
-        sx, sz, z, y, hinge, span = _streamers(parts, waist, neck, top, width, radius)
+        sx, sz, z, y, hinge, span = _streamers(silk_parts, waist, neck, top, width, radius)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode="EDIT")
     try:
@@ -82,9 +85,18 @@ def _equipment(rig, body, bounds, red, silk):
         for key, cool, warm in (("cloth", "E8F1FF", "981735"), ("deep", "244590", "490F2B"),
                                 ("trim", "529CFF", "FF2849")):
             palette[key] = cultivator._paint("Silk " + key, warm if red else cool, .18)
+    if separate:
+        # Keep the weapon and the optional moving cloth independently editable.
+        items = [(parts, "Sword")]
+        if silk:
+            items.append((silk_parts, "Silk"))
+        for builder, name in items:
+            used = set(builder.material)
+            item = builder.finish(rig, {k: v for k, v in palette.items() if k in used})
+            item.name = name
+        return
     gear = parts.finish(rig, palette)
-    # Join the new geometry to the textured body without applying its skin.
-    # A single weighted mesh per fighter keeps the synchronized GLB portable.
+    # Preserve the original single-mesh workflow for ordinary image rigs.
     bpy.ops.object.select_all(action="DESELECT")
     body.select_set(True)
     gear.select_set(True)
@@ -93,44 +105,61 @@ def _equipment(rig, body, bounds, red, silk):
     bpy.context.view_layer.update()
 
 
-def _static(rig, body, dest):
+def _static(rig, parts, dest):
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in (rig, body):
+    for obj in [rig, *parts]:
         obj.select_set(True)
     result = bpy.ops.export_scene.gltf(filepath=str(dest), export_format="GLB", use_selection=True,
                                         export_skins=True, export_animations=False)
     if "FINISHED" not in result or not dest.is_file():
         raise RuntimeError("Could not export " + dest.name)
+    if verify_bindings(dest, {obj.name: rig.name for obj in parts}).get("animations"):
+        raise ValueError("Unexpected animation in " + dest.name)
 
 
-def fit(path, style, depth, silk, index, dest):
+def fit(path, style, depth, silk, index, dest, *, human=False, design=None):
     tag = ("A", "B")[index]
     name = "Fighter." + tag
     reference = "reference-" + tag
     try:
-        body, bounds, info = image_mesh.make(Path(path), style, depth, resolution=280,
-                                             reference=reference, wrap_cloth=silk)
-        body.name = name + " mesh"
-        if "head" in bounds:
-            rig, _ = image_rig.bind(body, bounds, combat=True)
-            mode = "biped"
+        grip = None
+        if human:
+            import human_detail
+            body, rig, _, bounds, info, grip = human_detail.make(
+                Path(path), depth, reference=reference, design=design)
+            rig["human"] = True
+            info["human"] = True
         else:
-            # Give a wide creature enough space to pass its opponent in midair.
-            size = max(body.dimensions)
-            if size > 1.65:
-                for vertex in body.data.vertices:
-                    vertex.co *= 1.65 / size
-                body.data.update()
-            rig, _ = free_rig.bind([body])
-            mode = "spine"
-            rig["body_height"] = body.dimensions.z
+            body, bounds, info = image_mesh.make(Path(path), style, depth, resolution=280,
+                                                 reference=reference, wrap_cloth=silk)
+            body.name = name + " mesh"
+            if "head" in bounds:
+                rig, _ = image_rig.bind(body, bounds, combat=True)
+            else:
+                # Give a wide creature enough space to pass its opponent in midair.
+                size = max(body.dimensions)
+                if size > 1.65:
+                    for vertex in body.data.vertices:
+                        vertex.co *= 1.65 / size
+                    body.data.update()
+                rig, _ = free_rig.bind([body])
+                rig["body_height"] = body.dimensions.z
+        mode = "biped" if "head" in bounds else "spine"
         rig.name = rig.data.name = name
         rig["reference_rig"] = mode
-        _equipment(rig, body, bounds, bool(index), silk)
+        _equipment(rig, body, bounds, bool(index), silk, grip)
+        parts = bound_meshes([rig])
+        if human:
+            for obj in parts:
+                obj.name = obj.data.name = name + " " + obj.name
+            info.update(parts=[obj.name for obj in parts],
+                        vertices=sum(len(obj.data.vertices) for obj in parts))
         filename = "fighter-" + tag.lower() + ".glb"
-        _static(rig, body, dest / filename)
+        _static(rig, parts, dest / filename)
     except (ValueError, RuntimeError, OSError) as exc:
         option = "--shape free auto" if index == 0 else "--shape auto free"
+        if human:
+            option = "a regular duel without --human"
         message = str(exc).replace("--shape free", option)
         raise ValueError(f"{name} ({Path(path).name}): {message}") from exc
     return rig, {**info, "fighter": name, "rig": mode, "model": filename,

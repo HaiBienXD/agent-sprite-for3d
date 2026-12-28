@@ -1,6 +1,6 @@
 ---
 name: generate3dmodel
-description: Build editable 3D character models for Blender and GLB from a single character illustration or a design brief. Use for textured static meshes, creature models and poseable xianxia sword cultivators. For animation clips, use generate3danimation.
+description: Build editable 3D character models for Blender and GLB from a single character illustration or a design brief. Use for layered human models with separate hair, clothes, accessories and articulated hand geometry, textured static meshes, creature models and poseable xianxia sword cultivators. For animation clips, use generate3danimation.
 ---
 
 # Generate 3D model
@@ -8,6 +8,8 @@ description: Build editable 3D character models for Blender and GLB from a singl
 Use the user's artwork or brief. Resolve `<skill-dir>` to this folder. The launcher needs Python 3.10+ and Blender with glTF export. Set `BLENDER_BIN` to select a Blender executable. Work in a new output directory on each run.
 
 ## From artwork
+
+For a human, follow [layered human modeling](../generate3danimation/references/humans.md). Read the image, write the matching design, and use `image "person.png" --human --design "design.json" --output-dir "person-v1"`. Check the complete body under the separately selectable outfit and hair. This command keeps the modeled parts and removes the fitting rig. To keep the skeleton or animate the model, use the sibling animation skill directly with the original drawing, `--human` and the same design.
 
 If the user supplies two images for a fight, use `generate3danimation` with `duel "first.png" "second.png" --output-dir "fight-v1"` directly. This creates two poseable GLBs, binds the weapons and exports a shared animated scene in one run. For independent static models, run this model skill once per image with separate output folders.
 

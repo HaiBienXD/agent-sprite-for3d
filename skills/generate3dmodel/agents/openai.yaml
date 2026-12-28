@@ -1,4 +1,4 @@
 interface:
   display_name: "Generate 3D Model"
   short_description: "Create editable 3D characters from artwork or a brief"
-  default_prompt: "Use $generate3dmodel to turn my character artwork into an editable Blender model and a textured GLB."
+  default_prompt: "Use $generate3dmodel to turn my character artwork into an editable Blender model and a textured GLB. For people, model the body, hair, clothing and accessories separately."

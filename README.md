@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> &nbsp; · &nbsp;
+  <a href="#layered-characters">Layered characters</a> &nbsp; · &nbsp;
   <a href="#twin-moons">Two images → one duel</a> &nbsp; · &nbsp;
   <a href="#moonlit-duel">Moonlit Duel</a> &nbsp; · &nbsp;
   <a href="#bring-your-own-character">Your character</a> &nbsp; · &nbsp;
@@ -10,6 +11,26 @@
 </p>
 
 **Turn a character drawing into a textured 3D mesh, fit a skeleton and export animation clips in one command.** Keep the Blender file to edit the rig. Take the GLB into your game. Both skills run locally with Python and Blender, with or without an AI assistant.
+
+## Layered characters
+
+[![Tuyết Lan with a lotus crown and Hồng Liên with a phoenix crown. Between them, a hand grips a sword and two fingers form a spell.](examples/human/details.webp)](examples/human)
+
+**[Watch the new duel in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)** · [Edit in Blender](examples/human/duel.blend) · [Animated GLB](examples/human/duel.glb) · [Tuyết Lan](examples/human/fighter-a.glb) · [Hồng Liên](examples/human/fighter-b.glb)
+
+Open the Blender scene and search the Outliner for **Fighter.A**. Hide her armor, take off the crown or change the hair. A complete rigged figure stays underneath. Each fighter has **13 separate meshes and 60 bones**, including three joints on every finger and controls for the jaw, eyelids and brows.
+
+![Tuyết Lan shown as the same model with progressively more layers visible, from fitted base suit through hair, tunic and armor](examples/human/tuyet-lan.webp)
+
+The `--human` builder measures a front view, constructs the body around joint locations and maps facial features and fabric patterns onto new surfaces. A vision assistant can inspect both drawings and write a [design file](examples/human/design.json) for the hair, proportions and equipment. The CLI also works with the design omitted.
+
+```sh
+python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --human --design examples/human/design.json --silk --output-dir outputs/layered
+```
+
+Add `--video` to render. For one person, run `image hero.png --human --output-dir outputs/hero` with the animation skill for a 53-bone rig, or the modeling skill for separate unbound meshes. Start with a full-length front A-pose. Hidden anatomy and rear surfaces are estimates. Unusual clothing cuts and hairstyles may need further modeling.
+
+[Explore the layers and reproduce the renders](examples/human) · [Design fields and reference guide](skills/generate3danimation/references/humans.md)
 
 ## Twin Moons
 
@@ -91,12 +112,13 @@ No provider account, model weights, GPU or extra Python packages are required fo
 
 | Starting point | What the tools do |
 | --- | --- |
+| A person with a clear face and separated limbs | Use `--human` for a body, separate garments, hair, facial controls and articulated fingers. |
 | One front-facing figure with gaps under the arms and between the legs | Fit a 16-bone biped and generate Idle, Walk and Wave. Use `--shape biped` to require that fit. |
 | A fish, ghost or other connected silhouette | Fit a flexible four-bone spine and generate Idle and Sway. Use `--shape free` to select this directly. |
 | Unbound mesh | Bind the visible meshes to a spine or supply a [custom skeleton](skills/generate3danimation/references/fitting.md) with `--layout`. |
 | Existing rig | Inspect joint axes and names. Generate starter loops, select existing actions or write [custom motion](skills/generate3danimation/references/motion.md) with `--spec`. |
 
-Use one full-body subject on a transparent or plain contrasting background. The image tool builds rounded geometry from the outline and maps the artwork to the front. **Thickness and back colors are estimates.** Adjust `--depth` and inspect the model from the side. Overlapping limbs, hidden details and complex creatures can need a custom layout, new reference views or hand modeling.
+Use one full-body subject on a transparent or plain contrasting background. Without `--human`, the image tool builds rounded geometry from the outline and maps the artwork to the front. **Thickness and back colors are estimates.** Adjust `--depth` and inspect the model from the side. Overlapping limbs, hidden details and complex creatures can need a custom layout, new reference views or hand modeling.
 
 | Fin · flexible spine | Courier · mechanical joints |
 | :---: | :---: |

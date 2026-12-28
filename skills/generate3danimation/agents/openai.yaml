@@ -1,4 +1,4 @@
 interface:
   display_name: "Generate 3D Animation"
   short_description: "Rig a drawing or animate two characters in a xianxia duel"
-  default_prompt: "Use $generate3danimation to rig my two character images, stage a xianxia duel and deliver the Blender scene, animated GLB and video."
+  default_prompt: "Use $generate3danimation to inspect both images, build separate body, hair, clothing and accessory meshes for human characters, rig both fighters, stage a xianxia duel and deliver the Blender scene, animated GLB and video."

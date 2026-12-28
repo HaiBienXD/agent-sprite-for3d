@@ -111,8 +111,10 @@ def make(job, dest):
         fighters = []
         settings = scene.view_settings
         color = settings.view_transform, settings.look, settings.exposure
+        designs = job.get("design") or (None, None)
         for i, key in enumerate(("first", "second")):
-            fighter, info = fit(job[key], job["shape"][i], job["depth"], job["silk"], i, dest)
+            fighter, info = fit(job[key], job["shape"][i], job["depth"], job["silk"], i, dest,
+                                human=job.get("human", False), design=designs[i])
             fighters.append(fighter)
             sources.append(info)
         settings.view_transform, settings.look, settings.exposure = color

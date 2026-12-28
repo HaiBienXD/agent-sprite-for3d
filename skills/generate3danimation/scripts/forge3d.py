@@ -34,6 +34,24 @@ def blender_path():
     raise FileNotFoundError("Set BLENDER_BIN to the Blender executable or put it on PATH.")
 
 
+def read_design(parser, args, *, pair=False):
+    """Read user design data once, before launching a Blender worker."""
+    if args.design is None:
+        return None
+    if not args.human:
+        parser.error("--design requires --human")
+    try:
+        design = json.loads(args.design.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        parser.error(f"Cannot read --design {args.design}: {exc}")
+    if pair:
+        if not (isinstance(design, list) and len(design) == 2 and all(isinstance(d, dict) for d in design)):
+            parser.error("Duel --design requires a JSON array of two objects in fighter order.")
+    elif not isinstance(design, dict):
+        parser.error("Image --design requires a single JSON object.")
+    return design
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Author Blender actions and export skinned GLB clips.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -53,6 +71,12 @@ def parse_args():
     image.add_argument("--shape", choices=("auto", "biped", "free"), default="auto",
                        help="Detect a separated biped or use a flexible silhouette rig.")
     image.add_argument("--depth", type=float, default=1.0, help="Relative thickness (0.1 to 3).")
+    for cmd in (image, duel):
+        cmd.add_argument("--human", action="store_true",
+                         help="Fit detailed faces, bodies and fingers to front-facing human references.")
+        cmd.add_argument("--design", type=Path, metavar="FILE.json",
+                         help="Customize --human with a JSON " +
+                              ("array of two objects in fighter order." if cmd is duel else "object."))
     bind = commands.add_parser("bind", help="Rig and animate an unbound model.")
     for cmd in (image, bind):
         cmd.add_argument("input", type=Path, help="Isolated picture." if cmd is image else "Unbound 3D model.")
@@ -76,15 +100,20 @@ def parse_args():
     if args.command == "duel":
         if bool(args.first) != bool(args.second):
             parser.error("Provide two character images together, or omit both to build Moonlit Duel.")
-        if not args.first and (args.silk or args.depth != 1 or tuple(args.shape) != ("auto", "auto")):
-            parser.error("--shape, --depth and --silk require two character images.")
+        if not args.first and (args.human or args.silk or args.depth != 1 or tuple(args.shape) != ("auto", "auto")):
+            parser.error("--human, --shape, --depth and --silk require two character images.")
         if args.first:
             for path in (args.first, args.second):
                 if not path.is_file():
                     raise FileNotFoundError(path)
     if args.command in ("duel", "image"):
+        args.design = read_design(parser, args, pair=args.command == "duel")
         if not .1 <= args.depth <= 3:
             parser.error("--depth must be between 0.1 and 3")
+        if args.human:
+            if "free" in args.shape or getattr(args, "layout", None):
+                parser.error("--human requires a fitted biped and cannot use --shape free or --layout")
+            args.shape = ("biped", "biped") if args.command == "duel" else "biped"
         if args.command == "image" and args.layout and args.shape == "biped":
             parser.error("Use the fitted biped or a custom --layout, not both")
     if getattr(args, "loop", []) and set(args.loop) - set(args.action or []):

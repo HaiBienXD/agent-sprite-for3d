@@ -2,7 +2,7 @@
 from math import acos, atan2, degrees, radians, sin, cos, pi
 
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 
 def between(f, keys):
@@ -75,10 +75,14 @@ HITS = [(17, 21, (0, 0, 1.54)), (32, 34, (0, 0, 1.02)), (82, 84, (0, 0, 3.18))]
 
 def pose(rig, f, sign):
     bones = rig.pose.bones
+    human = rig.get("human")
     def turn(name, x, y=0, z=0):
         b = bones[name]
         b.rotation_mode = "XYZ"
         b.rotation_euler = Euler(tuple(map(radians, (x, y, z))))
+        if human and name in ("Forearm.R", "Hand.R"):
+            # The final wrist fit keys these two rotations as quaternions.
+            return
         b.keyframe_insert("rotation_euler", frame=f)
 
     dist, alt, drop, reach, lean, twist, arm, elbow, free, pitch, sweep = between(
@@ -95,6 +99,13 @@ def pose(rig, f, sign):
             pitch += 53 * contact(f, 2, 8)
         if 22 < f < 32:
             pitch += 60 * contact(f, 25, 28)
+    if human:
+        # Carry the sword around the outside on the turn. Crossing 180°
+        # behind the back would snap the wrist into the opposite roll.
+        sweep += 30 * contact(f, 5, 7)
+        if 89 < f < 110:
+            sweep = between(f, [(89, 116), (96, 103), (101, 68), (108, -72),
+                                (110, (CAST if sign > 0 else WARD)[0][-1])])[0]
     spin = between(f, [(94, 0), (110, 180)])[0]
     rig.location = (-sign*dist, -sign*(.41*contact(f, 85, 93) + .06), alt)
     rig.rotation_euler.z = radians(sign*(90+spin))
@@ -144,7 +155,7 @@ def pose(rig, f, sign):
         turn("Head", -.83*lean + 4 + 6*sin(f*.24), -.8*twist, 3)
     turn("UpperArm.R", arm, 0, neutral(".R") + 14 + 20*sin(f*.16)**2)
     turn("Forearm.R", -elbow)
-    turn("Hand.R", -5)
+    turn("Hand.R", 0 if human else -5)
     turn("UpperArm.L", free, 0, neutral(".L")-28-28*ride)
     turn("Forearm.L", -21 - 17 * cos(f*.26))
     turn("Hand.L", -12, -28, -10)
@@ -165,6 +176,9 @@ def pose(rig, f, sign):
     if "Hair" in bones:
         turn("Hair", 17+wind*.89, 0, 13*sin(f*.19))
         turn("HairTip", -16+16*sin(f*.21), 0, 6*cos(f*.2))
+    if human:
+        import human_detail
+        human_detail.pose(rig, f)
     bpy.context.view_layer.update()
     sword = bones["Sword"]
     parent = bones["Hand.R"]
@@ -174,15 +188,12 @@ def pose(rig, f, sign):
                       rig.matrix_world.to_quaternion(), alt)
 
 
-def blade_pose(rig, f, sign, pitch, sweep, ride, handle, rest, rotation, alt):
-    sword = rig.pose.bones["Sword"]
-    angle = radians(pitch)
-    aim = Vector((sin(radians(sweep))*cos(angle), -cos(radians(sweep))*cos(angle), sin(angle)))
-    aim = rotation @ aim
+def _contact_pose(rig, f, handle, aim):
     for start, end, point in HITS:
         weight = contact(f, start, end)
         if weight:
             delta = Vector(point)-handle
+            step = Vector()
             if rig.get("reference_rig") and delta.length > 1.02:
                 # A shorter reach needs an extra step into the lock. Keep
                 # the grip attached to the hand rather than stretching the arm.
@@ -191,11 +202,56 @@ def blade_pose(rig, f, sign, pitch, sweep, ride, handle, rest, rotation, alt):
                 step = lateral.normalized() * (lateral.length - allowed)
                 step.z = delta.z - max(-1.02, min(1.02, delta.z))
                 step *= weight
-                rig.location += step
-                rig.keyframe_insert("location", frame=f)
-                bpy.context.view_layer.update()
-                handle += step
-            aim = aim.lerp((Vector(point)-handle).normalized(), weight).normalized()
+            return aim.lerp((delta-step).normalized(), weight).normalized(), step
+    return aim, None
+
+
+def _fit_grip(rig, f, handle, aim, ride):
+    """Align the shaft through the curled fingers, sharing roll with the forearm."""
+    fore, hand = rig.pose.bones["Forearm.R"], rig.pose.bones["Hand.R"]
+    wrist = rig.matrix_world @ hand.head
+    axis = (rig.matrix_world.to_3x3() @ fore.vector).normalized()
+    basis = (rig.matrix_world @ hand.matrix).to_quaternion()
+    across = basis @ hand.bone.matrix_local.to_quaternion().inverted() @ Vector((0,-1,0))
+    grip = handle
+    # Moving the wrist also moves the hilt. Solve the contact direction
+    # again with that offset before placing the blade on the shared point.
+    for _ in range(8):
+        target, step = _contact_pose(rig, f, grip, aim)
+        roll = atan2(axis.dot(across.cross(target)), across.dot(target))
+        twist = Quaternion(axis, roll)
+        motion = (twist @ across).rotation_difference(target) @ twist
+        motion = motion.slerp(Quaternion(), ride)
+        moved = wrist + motion @ (handle-wrist)
+        if step is None or (moved-grip).length < 1e-6:
+            break
+        grip = moved
+    shared = .6 * roll * (1-ride)
+    elbow = fore.rotation_euler.to_quaternion()
+    fore.rotation_mode = hand.rotation_mode = "QUATERNION"
+    fore.rotation_quaternion = elbow @ Quaternion((0,1,0), shared)
+    hand.rotation_quaternion = basis.inverted() @ Quaternion(axis, -shared) @ motion @ basis
+    for bone in (fore, hand):
+        bone.keyframe_insert("rotation_quaternion", frame=f)
+    bpy.context.view_layer.update()
+    sword = rig.pose.bones["Sword"]
+    rest = hand.matrix @ hand.bone.matrix_local.inverted() @ sword.bone.matrix_local
+    return rig.matrix_world @ rest.translation, rest
+
+
+def blade_pose(rig, f, sign, pitch, sweep, ride, handle, rest, rotation, alt):
+    sword = rig.pose.bones["Sword"]
+    angle = radians(pitch)
+    aim = Vector((sin(radians(sweep))*cos(angle), -cos(radians(sweep))*cos(angle), sin(angle)))
+    aim = rotation @ aim
+    if rig.get("human"):
+        handle, rest = _fit_grip(rig, f, handle, aim, ride)
+    aim, step = _contact_pose(rig, f, handle, aim)
+    if step is not None and step.length:
+        rig.location += step
+        rig.keyframe_insert("location", frame=f)
+        bpy.context.view_layer.update()
+        handle += step
     if ride:
         # Detach from the hand for sword flight and summon it back on the dive.
         mount = Vector((rig.location.x-sign*.34, rig.location.y, alt-.015))

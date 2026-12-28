@@ -2,6 +2,8 @@
 
 Start with one file per fighter. Inputs can have different dimensions, styles and body plans. Keep the originals. If the request specifies who summons the formation, put that character first.
 
+For two people, follow [layered humans](humans.md) and add `--human --design "pair.json"`. Pass two designs in input order. The two-image command checks every exported layer against its character's armature.
+
 ## Prepare each reference independently
 
 - Inspect the complete silhouette and the background. Use transparent PNG or a plain contrasting background. Preserve the distinct face, palette, clothing and proportions. Avoid shadows joined to the feet, detached objects, other characters, swords already in hand and scenery.

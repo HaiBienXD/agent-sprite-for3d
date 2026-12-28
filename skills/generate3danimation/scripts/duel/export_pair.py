@@ -10,15 +10,51 @@ import sys
 import bpy
 
 
-def verify(path, scene, rigs):
+def bound_meshes(rigs):
+    parts = [o for o in bpy.context.scene.objects if o.type == "MESH" and o.find_armature() in rigs]
+    if {o.find_armature() for o in parts} != set(rigs):
+        raise ValueError("Each fighter needs at least one bound mesh")
+    return parts
+
+
+def verify_bindings(path, owners):
+    """Check every exported layer against its original armature."""
     with path.open("rb") as stream:
         magic, version, length, size, chunk = struct.unpack("<4sIII4s", stream.read(20))
         if (magic, version, length, chunk) != (b"glTF", 2, path.stat().st_size, b"JSON"):
             raise ValueError("Expected a complete GLB 2.0 export")
         data = json.loads(stream.read(size))
 
-    if (len(data.get("animations", [])) != 1 or len(data.get("skins", [])) != 2
-            or len(data.get("meshes", [])) != 2 or data.get("cameras") or data.get("lights")):
+    skins = data.get("skins", [])
+    nodes = data.get("nodes", [])
+    meshes = data.get("meshes", [])
+    if sorted(s.get("name", "") for s in skins) != sorted(set(owners.values())):
+        raise ValueError(f"{path.name}: expected a separate skin per fighter")
+    joints = set()
+    for skin in skins:
+        ids = set(skin.get("joints", []))
+        if not ids or min(ids) < 0 or max(ids) >= len(nodes) or joints & ids:
+            raise ValueError(f"{path.name}: missing or shared fighter joints")
+        joints.update(ids)
+    parts = [node for node in nodes if "mesh" in node]
+    if sorted(n.get("name", "") for n in parts) != sorted(owners):
+        raise ValueError(f"{path.name}: exported mesh objects differ from the fitted layers")
+    if {n["mesh"] for n in parts} != set(range(len(meshes))):
+        raise ValueError(f"{path.name}: missing or unused mesh data")
+    for part in parts:
+        name, index = part["name"], part.get("skin", -1)
+        if not 0 <= index < len(skins) or skins[index]["name"] != owners[name]:
+            raise ValueError(f"{name}: expected a skin bound to {owners[name]}")
+        primitives = meshes[part["mesh"]]["primitives"]
+        if not primitives or not all({"POSITION", "JOINTS_0", "WEIGHTS_0"} <= p["attributes"].keys()
+                                     for p in primitives):
+            raise ValueError(f"{name}: missing skinned geometry")
+    return data
+
+
+def verify(path, scene, rigs, owners):
+    data = verify_bindings(path, owners)
+    if len(data.get("animations", [])) != 1 or data.get("cameras") or data.get("lights"):
         raise ValueError("Expected one clip and two skinned fighters only")
     clip = data["animations"][0]
     channels = {(c["target"]["node"], c["target"]["path"]): c["sampler"] for c in clip["channels"]}
@@ -44,9 +80,10 @@ def export(path):
     scene.name = "Duel"
     scene.frame_set(scene.frame_start)
     rigs = [o for o in scene.objects if o.type == "ARMATURE"]
-    bodies = [o for o in scene.objects if o.type == "MESH" and o.find_armature() in rigs]
-    if len(rigs) != 2 or len(bodies) != 2 or {o.find_armature() for o in bodies} != set(rigs):
-        raise ValueError("Open the duel scene with two armatures and one bound mesh each")
+    if len(rigs) != 2:
+        raise ValueError("Open a duel scene with two armatures")
+    bodies = bound_meshes(rigs)
+    owners = {obj.name: obj.find_armature().name for obj in bodies}
     bpy.ops.object.select_all(action="DESELECT")
     for rig in rigs:
         rig.select_set(True)
@@ -68,7 +105,7 @@ def export(path):
     )
     if "FINISHED" not in result:
         raise RuntimeError("Blender could not export the duel")
-    verify(path, scene, rigs)
+    verify(path, scene, rigs, owners)
 
 
 if __name__ == "__main__":

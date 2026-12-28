@@ -1,6 +1,6 @@
 ---
 name: generate3danimation
-description: Turn a character image into a textured 3D model, automatically fit a skeleton, bind skin weights and animate it in Blender. Also rig unbound 3D meshes or animate existing character and creature rigs. Deliver editable .blend actions and an animated GLB, with optional transparent renders. Use for image-to-3D, auto-rigging, gestures, walk cycles, two-image xianxia fights, kiếm tu đối kháng, and skeletal animation exports.
+description: Turn a character image into a textured 3D model, automatically fit a skeleton, bind skin weights and animate it in Blender. Also rig unbound 3D meshes or animate existing character and creature rigs. Deliver editable .blend actions and an animated GLB, with optional transparent renders. Use for image-to-3D, layered human anatomy, separate hair and clothing, facial and finger bones, auto-rigging, gestures, walk cycles, two-image xianxia fights, kiếm tu đối kháng, and skeletal animation exports.
 ---
 
 # Generate 3D animation
@@ -8,6 +8,8 @@ description: Turn a character image into a textured 3D model, automatically fit 
 Work locally from the user's reference. Resolve `<skill-dir>` to the folder containing this file. The launcher needs Python 3.10+ and Blender with its glTF exporter. It uses the installed Blender's capabilities. Set `BLENDER_BIN` to a specific executable when necessary. No AI provider, account, model download or GPU is required.
 
 ## Pick the input
+
+**Human artwork.** For a person or a pair of people, read [layered humans](references/humans.md) first. Inspect each reference, author a matching design and run the image or duel command below with `--human --design "design.json"`. Prefer this for people, especially when the user requests separate hair, clothes, accessories, a shaped face or articulated hands. The design is one object for image and a two-object array for duel. Verify the base figure with the outer meshes hidden. The simpler commands below also support nonhuman artwork.
 
 **Two character images and a fight request.** Use both actual references in attachment order and keep the two skills installed side by side. The first fighter opens on the left. The second opens on the right. Run the pair through one command so both rigs, weapons and impacts share a timeline.
 
@@ -23,7 +25,7 @@ Read [two-image duels](references/duels.md) for reference preparation, shape ove
 python "<skill-dir>/scripts/forge3d.py" image "character.png" --output-dir "character-v1" --preview Idle
 ```
 
-- For a front-facing biped with separated limbs, expect a fitted 16-bone rig with Idle, Walk and Wave. Prefer `--shape biped` when the user needs those limbs animated independently. If the body shape is unclear or nonhuman, check the actual silhouette. Auto mode can fit a flexible spine with Idle and Sway instead.
+- For an ordinary biped without `--human`, expect a fitted 16-bone rig with Idle, Walk and Wave. Prefer `--shape biped` when the user needs those limbs animated independently. If the body shape is unclear or nonhuman, check the actual silhouette. Auto mode can fit a flexible spine with Idle and Sway instead.
 - Read [image and rig fitting](references/fitting.md) for difficult references, unconventional anatomy, custom skeletons or unbound meshes. If the source is cropped, occluded or cluttered and a suitable image editor is available, prepare a separate isolated full-body reference preserving the character's identity. Keep the source intact and disclose any inferred parts. Otherwise describe what is missing and request a suitable reference only when needed.
 - Read the returned `source.rig` and inspect the result. A single view estimates hidden depth and back colors. If details or motion suffer, refine the input, layout or motion before delivery. Never substitute a stock demo for the reference.
 

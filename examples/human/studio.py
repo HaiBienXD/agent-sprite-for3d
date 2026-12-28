@@ -1,0 +1,114 @@
+"""Render a layer breakdown from duel.blend in a disposable Blender process.
+
+blender -b --factory-startup --disable-autoexec duel.blend -P studio.py -- proof
+"""
+import math
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Vector
+
+
+def studio():
+    if not bpy.app.background:
+        raise RuntimeError("Use a background Blender process for studio renders")
+    out = Path(sys.argv[sys.argv.index("--")+1]).resolve()
+    out.mkdir(exist_ok=True,parents=True)
+    sc = bpy.context.scene
+    rigs = [sc.objects["Fighter."+tag] for tag in "AB"]
+    parts = {rig:{obj.name.split()[-1]:obj for obj in sc.objects
+                  if obj.type=="MESH" and obj.find_armature()==rig} for rig in rigs}
+    # The original effects have animated render visibility. Keep those
+    # tracks out of the studio, including at the three impact frames.
+    keep = set(rigs).union(*(group.values() for group in parts.values()))
+    for o in list(sc.objects):
+        if o in keep:
+            o.hide_render = True
+        else:
+            bpy.data.objects.remove(o, do_unlink=True)
+    sc.render.use_compositing = False
+    sc.render.use_persistent_data = True
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.resolution_percentage = 100
+    sc.cycles.samples = 18
+    if "--optix" in sys.argv:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = "OPTIX"
+        prefs.get_devices()
+        for d in prefs.devices:
+            d.use = d.type=="OPTIX"
+        sc.cycles.device = "GPU"
+    sc.cycles.max_bounces = 3
+    sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    sc.cycles.use_denoising = True
+    sc.world = bpy.data.worlds.new("Studio")
+    sc.world.color = (.022,.033,.068)
+    bpy.ops.object.camera_add()
+    cam = sc.camera = bpy.context.object
+    cam.data.type = "ORTHO"
+    def light(loc,energy,color,size):
+        bpy.ops.object.light_add(type="AREA",location=loc)
+        a=bpy.context.object
+        a.data.energy=energy
+        a.data.shape="DISK"
+        a.data.size=size
+        a.data.color=color
+        a.rotation_euler=(Vector((0,0,1.3))-a.location).to_track_quat("-Z","Y").to_euler()
+    light((1.6,-3.7,3.6),355,(1,.87,.77),3.4)
+    light((-2.5,-2.1,1.7),134,(.52,.74,1),2.4)
+    light((-.95,.97,2.7),139,(1,.68,.4),1.9)
+    light((1.5,1.1,1.1),123,(.26,.56,1),1.6)
+    def render(name,width,height,span,goal,view):
+        sc.render.resolution_x,sc.render.resolution_y=width,height
+        cam.data.ortho_scale=span
+        cam.location=goal+Vector(view).normalized()*5
+        cam.rotation_euler=(goal-cam.location).to_track_quat("-Z","Y").to_euler()
+        sc.render.filepath=str(out/(name+".png"))
+        bpy.ops.render.render(write_still=True)
+    # Four linked copies of each rest mesh. No surface is rebuilt.
+    levels = [("Body","Portrait"), ("Hair","Trousers","Boots"), ("Tunic","Bracers"),
+              ("Belt","Armor","Crown","Earrings")]
+    for label,rig in zip(("tuyet-lan","hong-lien"),rigs):
+        visible = []
+        for i,group in enumerate(levels):
+            for key in sum(levels[:i+1],()):
+                if key not in parts[rig]:
+                    continue
+                obj=bpy.data.objects.new(key+" study",parts[rig][key].data)
+                sc.collection.objects.link(obj)
+                obj.location.x=(i-1.5)*1.01
+                obj.rotation_euler.z=math.radians((28,-16,12,-27)[i])
+                visible.append(obj)
+        render(label+"-layers",1920,1024,4.18,Vector((0,0,1)),(0,-1,.042))
+        for obj in visible:
+            obj.hide_render=True
+        close=[]
+        for key in sum(levels,()):
+            if key not in parts[rig]:
+                continue
+            obj=bpy.data.objects.new(key+" close",parts[rig][key].data)
+            sc.collection.objects.link(obj)
+            close.append(obj)
+        eye=rig.data.bones["UpperLid.R"].head_local.z
+        render(label+"-portrait",760,920,.555,Vector((0,-.012,eye+.024)),
+               ((-.42 if label=="tuyet-lan" else .49),-1,.043))
+        for obj in close:
+            obj.hide_render=True
+    # Sample fingers and hilt directly from the animated armatures.
+    for rig,frame,side,offset,name in ((rigs[0],17,".R",(.26,-.27,.11),"grip"),
+                                      (rigs[1],130,".L",(-.28,-.1,-.04),"seal")):
+        sc.frame_set(frame)
+        for obj in parts[rig].values():
+            obj.hide_render=False
+        bone=rig.pose.bones["Hand"+side]
+        basis=rig.matrix_world @ bone.matrix @ bone.bone.matrix_local.inverted()
+        goal=rig.matrix_world @ bone.head.lerp(bone.tail,.69)
+        view=basis.to_quaternion() @ Vector(offset)
+        render(name,760,460,.31,goal,view)
+        for obj in parts[rig].values():
+            obj.hide_render=True
+
+
+if __name__=="__main__":
+    studio()

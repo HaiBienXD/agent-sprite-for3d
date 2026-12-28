@@ -38,18 +38,30 @@ def parse_args():
     image.add_argument("input", type=Path)
     image.add_argument("--shape", choices=("auto", "free", "biped"), default="auto")
     image.add_argument("--depth", type=float, default=1.0, help="Relative thickness (0.1 to 3).")
+    image.add_argument("--human", action="store_true",
+                       help="Model the face, body and fingers from a front-facing human reference.")
+    image.add_argument("--design", type=Path, metavar="FILE.json",
+                       help="Customize --human with a JSON object.")
     hero = commands.add_parser("cultivator", help="Build a poseable xianxia swordsman at rest.")
     hero.add_argument("--variant", choices=("jade", "ember"), default="jade")
     for command in (image, hero):
         command.add_argument("--output-dir", required=True, type=Path, help="New directory.")
     args = parser.parse_args()
     if args.kind == "image":
+        if args.human:
+            if args.shape == "free":
+                parser.error("--human requires a fitted biped and cannot use --shape free")
+            args.shape = "biped"
         if not .1 <= args.depth <= 3:
             parser.error("--depth must be between 0.1 and 3")
         if not args.input.is_file():
             raise FileNotFoundError(args.input)
         if not (IMAGE_SCRIPTS / "image_mesh.py").is_file():
             raise FileNotFoundError("Image modeling requires generate3danimation beside generate3dmodel.")
+        if args.design is not None:
+            sys.path.insert(0, str(IMAGE_SCRIPTS))
+            from forge3d import read_design
+            args.design = read_design(parser, args)
         args.input = str(args.input.resolve())
     return args
 
@@ -61,8 +73,29 @@ def model(job):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if job["kind"] == "image":
         sys.path.insert(0, str(IMAGE_SCRIPTS))
-        from image_mesh import make
-        obj, _, info = make(Path(job["input"]), job["shape"], job["depth"])
+        if job.get("human"):
+            import human_detail
+            obj, rig, _, _, info, _ = human_detail.make(
+                Path(job["input"]), job["depth"], design=job.get("design"))
+            # Preserve each fitted part as an independent unbound rest mesh.
+            for part in bpy.context.scene.objects:
+                if part.parent == rig:
+                    world = part.matrix_world.copy()
+                    part.parent = None
+                    part.matrix_world = world
+                if part.type == "MESH":
+                    for modifier in list(part.modifiers):
+                        if modifier.type == "ARMATURE" and modifier.object == rig:
+                            part.modifiers.remove(modifier)
+                    part.vertex_groups.clear()
+            armature = rig.data
+            bpy.data.objects.remove(rig, do_unlink=True)
+            if not armature.users:
+                bpy.data.armatures.remove(armature)
+            info["human"] = True
+        else:
+            from image_mesh import make
+            obj, _, info = make(Path(job["input"]), job["shape"], job["depth"])
     else:
         sys.path.insert(0, str(HERE))
         from cultivator import make

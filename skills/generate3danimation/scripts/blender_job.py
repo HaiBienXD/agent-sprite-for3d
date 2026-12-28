@@ -178,6 +178,13 @@ def generate(job):
     if job["layout"] and not isinstance(layout, dict):
         raise ValueError("Expected a skeleton layout object containing bones.")
     source = {"type": job["command"]}
+    if job.get("human"):
+        import human_detail
+        _, rig, spec, _, info, _ = human_detail.make(path, job["depth"], design=job.get("design"))
+        human_detail.gestures(rig, spec)
+        source.update(info)
+        source.update(human=True, rig="biped")
+        return {**build(job, rig, spec), "source": source}
     bounds = {}
     if job["command"] == "image":
         from image_mesh import make
