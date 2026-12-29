@@ -193,6 +193,16 @@ def _trousers(tailor, body):
     hem, top = ankle+.24*(hip-ankle), hip+.20*tailor.height
     cut = [v for v in bm.verts if not hem < v.co.z < top or abs(v.co.x) > .26]
     bmesh.ops.delete(bm, geom=cut, context="VERTS")
+    tone = _color(tailor, "leg.L", .703*hip, [.035, .04, .083])
+    mesh.materials.clear()
+    mesh.materials.append(_paint("Riding silk", tuple(tone*.94), .04, .58))
+    if tailor.design.get("attire"):
+        from human_legwear import trousers
+        trousers(tailor, bm, mesh, tone, hip, ankle)
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.update()
+        return
     bm.normal_update()
     for v in bm.verts:
         t = (v.co.z-ankle)/(hip-ankle)
@@ -205,9 +215,6 @@ def _trousers(tailor, body):
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
-    tone = _color(tailor, "leg.L", .703*hip, [.035, .04, .083])
-    mesh.materials.clear()
-    mesh.materials.append(_paint("Riding silk", tuple(tone*.94), .04, .58))
 
 
 def _sleeves(tailor, body):

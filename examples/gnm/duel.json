@@ -31,6 +31,10 @@
         "Fighter.A Boots",
         "Fighter.A Armor",
         "Fighter.A Belt",
+        "Fighter.A Collar",
+        "Fighter.A Sleeves",
+        "Fighter.A Skirt",
+        "Fighter.A Train",
         "Fighter.A Portrait",
         "Fighter.A Hair",
         "Fighter.A Crown",
@@ -61,6 +65,11 @@
           "seed": 174,
           "strands": 32
         },
+        "attire": {
+          "motif": "cloud",
+          "folds": 1.04,
+          "train": 0.86
+        },
         "belt": true,
         "hem": -0.07,
         "build": 0.97,
@@ -90,7 +99,7 @@
       },
       "depth": 1.0,
       "human": true,
-      "vertices": 194866,
+      "vertices": 242707,
       "fighter": "Fighter.A",
       "rig": "biped",
       "model": "fighter-a.glb",
@@ -111,6 +120,10 @@
         "Fighter.B Boots",
         "Fighter.B Armor",
         "Fighter.B Belt",
+        "Fighter.B Collar",
+        "Fighter.B Sleeves",
+        "Fighter.B Skirt",
+        "Fighter.B Train",
         "Fighter.B Portrait",
         "Fighter.B Hair",
         "Fighter.B Crown",
@@ -141,6 +154,11 @@
           "seed": 291,
           "strands": 32
         },
+        "attire": {
+          "motif": "flame",
+          "folds": 1.13,
+          "train": 0.74
+        },
         "belt": true,
         "hem": -0.04,
         "build": 0.94,
@@ -170,7 +188,7 @@
       },
       "depth": 1.0,
       "human": true,
-      "vertices": 206185,
+      "vertices": 249352,
       "fighter": "Fighter.B",
       "rig": "biped",
       "model": "fighter-b.glb",

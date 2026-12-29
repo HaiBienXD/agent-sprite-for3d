@@ -29,7 +29,7 @@ def _design(ref, fit, options):
               "hair_color": "".join(f"{round(c*255):02x}" for c in hair),
               "gem": "bc203e" if warm else "479df8",
               "crown": "none", "earrings": False, "armor": False,
-              "brocade": False, "anatomy": None, "groom": None,
+              "brocade": False, "anatomy": None, "groom": None, "attire": None,
               "belt": True, "hem": -.05, "build": 1.0, "gloves": False,
               "jaw": 1., "bridge": 1., "eye_rig": False, "drape": None,
               "chin": 1., "cheeks": 1., "smile": 0., "tilt": 0.}
@@ -51,19 +51,25 @@ def _design(ref, fit, options):
         if design["hair"] == "none":
             raise ValueError("Select short, bun or loose hair to use a groom")
         design["groom"] = controls(design["groom"])
-    if design["anatomy"] is not None:
-        from human_figure import controls
-        design["anatomy"] = controls(design["anatomy"])
+    for key in ("gem","hair_color"):
+        if not isinstance(design[key],str) or not re.fullmatch("#?[A-Fa-f0-9]{6}",design[key]):
+            raise ValueError(f"Use a six-digit sRGB hex code for {key}")
     for key in ("earrings","armor","belt","gloves","eye_rig","brocade"):
         if type(design[key]) is not bool:
             raise ValueError(f"Use a boolean for {key}")
+    if design["attire"] is not None:
+        from human_attire import controls
+        design["attire"] = controls(design["attire"], design)
+        if design["anatomy"] is None:
+            design["anatomy"] = {}
+        design["brocade"] = True
+    if design["anatomy"] is not None:
+        from human_figure import controls
+        design["anatomy"] = controls(design["anatomy"])
     for key,lo,hi in (("hem",-.18,.08),("build",.85,1.18),("jaw",.89,1.12),("bridge",.85,1.15),
                       ("chin",.87,1.13),("cheeks",.92,1.08),("smile",-.10,.14),("tilt",-.06,.06)):
         if type(design[key]) not in (int,float) or not lo <= design[key] <= hi:
             raise ValueError(f"Use a value between {lo} and {hi} for {key}")
-    for key in ("gem","hair_color"):
-        if not isinstance(design[key],str) or not re.fullmatch("#?[A-Fa-f0-9]{6}",design[key]):
-            raise ValueError(f"Use a six-digit sRGB hex code for {key}")
     return design
 
 
@@ -86,7 +92,7 @@ def make(path, depth, reference="reference", design=None, animate_hair=False):
         palette[key] = human_face._linear(np.array(list(rgb))/255)
     rig,spec = ref.skeleton(fit)
     palette["neck_fit"] = bool(fitted and fitted.get("neck_fit"))
-    tailor = human_body.Tailor(rig,ref,fit,palette,depth)
+    tailor = human_body.Tailor(rig,ref,fit,palette,depth, silk=animate_hair)
     body = tailor.finish()
     grip = human_hands.build(body, rig, fit[4], palette["gem"] if design["gloves"] else None,
                              complexion=tailor.skin if design["anatomy"] else None)

@@ -100,7 +100,7 @@ def _rounded(rows, steps=3):
 
 
 class Tailor:
-    def __init__(self, rig, ref, fit, design, depth):
+    def __init__(self, rig, ref, fit, design, depth, *, silk=False):
         self.rig, self.ref, self.fit, self.design = rig, ref, fit, design
         bones = rig.data.bones
         self.hip = bones["Pelvis"].head_local
@@ -127,6 +127,12 @@ class Tailor:
         self.belt = Layer("Belt",rig)
         self.armor = Layer("Armor",rig)
         self.cuffs = Layer("Bracers",rig)
+        self.attire = design.get("attire")
+        self.silk = silk
+        self.lapels = Layer("Collar",rig)
+        self.sleeves = Layer("Sleeves",rig)
+        self.skirt = Layer("Skirt",rig)
+        self.train = Layer("Train",rig)
 
     def trunk(self, layer, rows, mat, cloth=False, n=48, rounded=True):
         rings = []
@@ -233,6 +239,13 @@ class Tailor:
                     (.87,179,77,5),(.904,148,68,6),(.928,81,57,4),
                     (.939,56,54,-1)]
             coat = [(t, w*(1+.055*frame), d, c) for t,w,d,c in coat]
+        if self.attire:
+            from human_attire import dress
+            dress(self, coat)
+            if self.design["belt"]:
+                from human_sash import dress as sash
+                sash(self)
+            return
         self.trunk(self.coat,coat,self.ref.paint,True)
         collar(self)
         panels(self)
@@ -252,6 +265,13 @@ class Tailor:
             clasp(self)
 
     def arm(self, side):
+        if self.attire:
+            from human_sleeves import dress
+            dress(self, side)
+            if self.design["armor"]:
+                from human_armor import pauldrons
+                pauldrons(self, side)
+            return
         bones = self.rig.data.bones
         pivot = bones["UpperArm"+side].head_local
         reach = bones["Hand"+side].head_local-pivot
@@ -332,6 +352,10 @@ class Tailor:
             pauldrons(self, side)
 
     def leg(self,side):
+        if self.attire:
+            from human_legwear import boots
+            boots(self, side)
+            return
         bone = self.rig.data.bones["Thigh"+side]
         hip, foot = bone.head_local, self.rig.data.bones["Foot"+side].head_local
         chain = ["Pelvis","Thigh"+side,"Shin"+side,"Foot"+side]
@@ -391,7 +415,7 @@ class Tailor:
         for side in (".L",".R"):
             self.arm(side)
             self.leg(side)
-        if self.design.get("brocade"):
+        if self.design.get("brocade") and not self.attire:
             from human_brocade import dress, skirt
             dress(self)
             skirt(self)
@@ -400,7 +424,8 @@ class Tailor:
             fitted = fit(self)
         else:
             fitted = None
-        for layer in (self.coat,self.pants,self.cuffs,self.boots,self.armor,self.belt):
+        for layer in (self.coat, self.pants, self.cuffs, self.boots, self.armor, self.belt,
+                      self.lapels, self.sleeves, self.skirt, self.train):
             if layer.points:
                 layer.finish()
         return fitted if fitted is not None else self.body.finish()

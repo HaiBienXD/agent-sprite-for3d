@@ -32,6 +32,7 @@
       "hips": 1.015
     },
     "brocade": true,
+    "attire": {"motif": "cloud", "folds": 1.04, "train": 0.86},
     "groom": {
       "part": -0.047,
       "volume": 1.04,
@@ -74,6 +75,7 @@
       "hips": 1.025
     },
     "brocade": true,
+    "attire": {"motif": "flame", "folds": 1.13, "train": 0.74},
     "groom": {
       "part": 0.115,
       "volume": 0.96,

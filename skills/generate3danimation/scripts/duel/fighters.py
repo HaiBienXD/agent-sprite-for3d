@@ -11,13 +11,14 @@ import image_rig
 from .export_pair import bound_meshes, verify_bindings
 
 
-def _streamers(m, hips, neck, crown, width, head_radius):
+def _streamers(m, hips, neck, crown, width, head_radius, *, tailored=False):
     # The tunic panels are defined in their original tailoring coordinates.
     # Resize them and their pivots together to fit this character's actual hips.
     sx = width / .19
     sz = hips / .96
-    for sign, side in ((1, ".L"), (-1, ".R")):
-        cultivator._tails(m, sign, side, False)
+    if not tailored:
+        for sign, side in ((1, ".L"), (-1, ".R")):
+            cultivator._tails(m, sign, side, False)
     m.vertices[:] = [(x*sx, y*sx, z*sz) for x, y, z in m.vertices]
     base = (crown - .24*(crown-neck)) * 1000
     span = (crown-hips)*870
@@ -52,7 +53,8 @@ def _equipment(rig, body, bounds, red, silk, grip=None):
         top = bones["Head"].tail_local.z
         width = min(.32, max(.10, (bounds["body"][1] - bounds["body"][0])*.44))
         radius = (bounds["head"][1]-bounds["head"][0])*.5
-        sx, sz, z, y, hinge, span = _streamers(silk_parts, waist, neck, top, width, radius)
+        sx, sz, z, y, hinge, span = _streamers(
+            silk_parts, waist, neck, top, width, radius, tailored=rig.get("woven_coat", False))
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode="EDIT")
     try:

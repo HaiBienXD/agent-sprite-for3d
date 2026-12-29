@@ -251,8 +251,26 @@ def pose(rig, f, sign):
         turn("Shin"+side, 2*bend)
         turn("Foot"+side, -angle-bend + flight*27)
         if "Robe"+side in bones:
-            turn("Robe"+side, 28 + wind*.78 + 9*direction, 0, direction*(12 + 6*sin(f*.21)))
-            turn("RobeTip"+side, -18 + 13*sin(f*.23+direction))
+            if rig.get("woven_coat"):
+                # Spread on take-off, then let the hem catch up after the
+                # waist turns. Sample the same choreography at two delays.
+                def drag(at):
+                    travel = DUEL + (CAST if sign > 0 else WARD)
+                    before = between(max(1, at-3), travel)
+                    after = between(min(180, at+3), travel)
+                    speed = min(1., abs(after[0]-before[0])*.77 + .47*abs(after[1]-before[1]))
+                    gust = contact(at, 55, 94)
+                    wheel = contact(at, 97, 106)
+                    lift = min(76, 20+56*drop+23*speed+18*gust+12*wheel+3*sin(at*.23+direction))
+                    sweep = direction*(6+5*gust+2*sin(at*.19)) - sign*18*wheel
+                    return lift, sweep
+                lift, spread = drag(f-1)
+                hem, sweep_angle = drag(f-5)
+                turn("Robe"+side, lift, 3*direction, spread)
+                turn("RobeTip"+side, .88*hem-lift+6*sin(f*.17+direction), 0, sweep_angle-spread)
+            else:
+                turn("Robe"+side, 28 + wind*.78 + 9*direction, 0, direction*(12 + 6*sin(f*.21)))
+                turn("RobeTip"+side, -18 + 13*sin(f*.23+direction))
     if "Hair" in bones and not rig.get("groom_motion"):
         turn("Hair", 17+wind*.89, 0, 13*sin(f*.19))
         turn("HairTip", -16+16*sin(f*.21), 0, 6*cos(f*.2))

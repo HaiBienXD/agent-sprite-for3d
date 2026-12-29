@@ -24,7 +24,8 @@ Use the actual reference to choose proportions and parts. A front-facing human t
   "hem": -0.07,
   "build": 0.97,
   "anatomy": {"frame": 0.1, "muscle": 0.35, "lean": 0.4, "waist": 1, "hips": 1},
-  "brocade": true
+  "brocade": true,
+  "attire": {"motif": "cloud", "folds": 1.04, "train": 0.86}
 }
 ```
 
@@ -42,6 +43,7 @@ Use the actual reference to choose proportions and parts. A front-facing human t
 | `hem` | Tunic length relative to the pelvis, from −0.18 to 0.08. Defaults to −0.05. Negative values extend downward. |
 | `anatomy` | Optional object. Use `{}` for a continuous fitted adult training suit. Omitting it keeps the original sectional figure. |
 | `brocade` | Optional boolean. Fits dyed silk, raised trim and embroidered motifs to the tunic, sleeves and panels. Defaults to false. |
+| `attire` | Optional fitted martial robe. Use `{}` for automatic motif selection. Enables the adult body and brocade. Omit for the existing single-layer tunic workflow. |
 | `build` | Width multiplier for trunk, limbs and garments from 0.85 to 1.18. Defaults to 1. |
 | `jaw`, `bridge` | Lower face width from 0.89 to 1.12 and nose projection from 0.85 to 1.15. Both default to 1. |
 
@@ -60,6 +62,20 @@ The [unitard asset](../assets/figure/README.md) supplies continuous shoulder, ar
 These values describe the intended silhouette. The underlying proportions and rear surfaces are estimates from a single view. Preserve the original calibration of a fitted head. In rest position, hide the tunic, trousers, bracers and boots and look at the shoulder slope, elbow, hips and knee. Restore the separate layers to adjust their clearance. Keep the entire skill directory when installing, including `assets/figure`.
 
 Use `brocade` for the court costume. It takes colors from the supplied image and uses the chosen crown motif or gem color to select cloud or flame embroidery. It does not trace arbitrary logos or clothing patterns.
+
+## Fit the outfit
+
+Use `attire` for a layered, cross-collar battle robe. Preserve the current head, hairstyle, measurements and body settings when revising clothes. Estimate the hem, how much slack is visible at the sleeves and knee, and how far the back panels fall. Pick a motif for each wearer independently. Sample colors from the actual artwork. When only the front is supplied, tell the user which details at the back were inferred.
+
+| Inside `attire` | Range | What it controls |
+| --- | --- | --- |
+| `motif` | `cloud` or `flame` | Embroidery, clasp, sleeve and greave decoration. Defaults to the crown style or the gem's dominant warm or cool tone. |
+| `folds` | 0–1.5 | Strength of the modeled fabric folds. Start at 1, lower for stiff fabric or raise for softer gathers. |
+| `train` | 0–1 | Back panel length as a fraction of hip height. Default 0.78. Use 0 to omit the two panels. |
+
+The optional `armor`, `belt` and `gloves` switches remain independent. Edit `Collar`, `Tunic`, `Sleeves`, `Skirt` and `Train` separately. The woven pattern uses packed textures. The piping and raised embroidery share the garment's bone weights. Change the facing and trim materials to recolor the lining and thread independently.
+
+In a duel add `--silk` to bind the long panels to `Robe.L`, `Robe.R`, `RobeTip.L` and `RobeTip.R`. The hem follows changes of speed and direction several frames after the waist. Without that flag the back panels follow the pelvis. The skirt follows the thighs. On a deep crouch or high kick adjust the keys for clearance. The motion is skeletal and does not solve cloth collisions.
 
 ## Fit the hair
 
