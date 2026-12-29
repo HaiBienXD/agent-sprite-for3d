@@ -1,6 +1,6 @@
 # Twin Moons
 
-[Project home](../../README.md) · [Rebuild the scene](#rebuild-from-the-included-fits) · [Edit the performance](#edit-the-performance) · [Outfits](#edit-the-outfits) · [Hair](#shape-the-hair) · [Face references](#the-ten-references) · [Rig report](duel.json)
+[Project home](../../README.md) · [Rebuild the scene](#rebuild-from-the-included-fits) · [Edit the performance](#edit-the-performance) · [Sword moves](#sword-moves) · [Outfits](#edit-the-outfits) · [Hair](#shape-the-hair) · [Face references](#the-ten-references) · [Rig report](duel.json)
 
 [![Detail of the crossed collars, raised thread, gemstone belts, flame embroidery and cloud scrolls](outfit-silk.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4)
 
@@ -12,9 +12,33 @@ Open [duel.blend](duel.blend) in Blender. Select **Fighter.A Portrait** or **Fig
 
 The [GLB](duel.glb) contains both skinned fighters in one clip, with facial morph channels. The arena, camera cuts, magical effects and lighting are in the Blender scene. The two individual GLBs are rigged assets for posing.
 
+## Sword moves
+
+[![Guard, a three-cut combo and a run](moves/moves.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/moves/moves.mp4)
+
+**[Watch all five moves](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/moves/moves.mp4)** · [Blender](moves/animation.blend) · [GLB](moves/animation.glb) · [Timing](moves/animation.json) · [Motion keys](moves/motion.json)
+
+In Blender, select **Character**, open the **Action Editor** and choose a clip. Set the playback range to match.
+
+| Clip | Frames at 30 fps | Playback |
+| --- | --- | --- |
+| Idle | 120 | Loop |
+| Walk | 32 | Loop in place, travel at 1.28 m/s |
+| Guard | 72 | Loop |
+| Run | 20 | Loop in place, travel at 4.3 m/s |
+| Combo | 94 | Once. The root advances about 2 m |
+
+Combo can start straight from Guard. Blend back over about 0.3 s so that the train can settle. The cloth avoids the legs and floor, but does not collide with the arms or sword.
+
+```sh
+python skills/generate3danimation/scripts/forge3d.py image examples/twin-moons/tuyet-lan.png --human --sword --design examples/gnm/tuyet-lan.json --output-dir outputs/moves
+```
+
+[tuyet-lan.json](tuyet-lan.json) holds the solo copy of her settings. To change a stance or a cut, see [solo sword moves](../../skills/generate3danimation/references/motion.md#solo-sword-moves).
+
 ## Rebuild from the included fits
 
-From the repository root, use Python 3.10+ and Blender with glTF export. This scene was built with Blender 4.5.2. The [design](design.json) points to the compact fitted meshes, UVs, textures and expression deltas in this directory. This step runs offline without pretrained weights.
+From the repository root, use Python 3.10+ and Blender with glTF export. This scene was built with Blender 4.5.2. The [design](design.json) points to the compact fitted meshes, UVs, textures and expression deltas in this directory. This step runs offline without pretrained weights. The duel, wardrobe and fitting room files on this page show the earlier outfits and materials. A rebuild produces the current ones, as worn in [Sword moves](#sword-moves).
 
 ```sh
 python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --human --design examples/gnm/design.json --silk --output-dir outputs/gnm

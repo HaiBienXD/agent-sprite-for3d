@@ -5,6 +5,7 @@
 | Starting point | What the tools do |
 | --- | --- |
 | A person with a clear face and separated limbs | Use `--human` for a body, separate garments, hair, facial controls and articulated fingers. |
+| A person who carries a sword | Add `--sword` to `--human` for Idle, Walk, Guard, Run and Combo with moving hair and cloth. See [Tuyết Lan's moves](../examples/gnm#sword-moves). |
 | One front-facing figure with gaps under the arms and between the legs | Fit a 16-bone biped and generate Idle, Walk and Wave. Use `--shape biped` to require that fit. |
 | A fish, ghost or other connected silhouette | Fit a flexible four-bone spine and generate Idle and Sway. Use `--shape free` to select this directly. |
 | Unbound mesh | Bind the visible meshes to a spine or supply a [custom skeleton](../skills/generate3danimation/references/fitting.md) with `--layout`. |

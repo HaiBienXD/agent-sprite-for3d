@@ -56,6 +56,18 @@ Two drawings became a 7.5-second sword fight. Tuyết Lan and Hồng Liên each 
 | Clothing and armor | [Wardrobe](examples/gnm/wardrobe.blend) · [Layer breakdown](examples/gnm/outfit-layers.webp) · [Back view](examples/gnm/outfit-back.webp) |
 | Face, body and hair | [Fitting room](examples/gnm/figure.blend) · [Facial controls](examples/gnm#edit-the-performance) · [Hair guides](examples/gnm#shape-the-hair) |
 
+### Sword moves
+
+[![Tuyết Lan holds her guard, links three cuts with a full turn, then runs with her hair and train streaming behind](examples/gnm/moves/moves.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/moves/moves.mp4)
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/moves/moves.mp4"><b>Watch all five moves</b></a> &nbsp; · &nbsp;
+  <a href="examples/gnm/moves/animation.blend">Blender</a> &nbsp; · &nbsp;
+  <a href="examples/gnm/moves/animation.glb">Animated GLB</a>
+</p>
+
+One character, five clips: Idle, Walk, Guard, Run and a three-cut Combo. Hair, train, skirt panels and shoulder plates follow every move. Add `--sword` to a human drawing to get the same set.
+
 ## Quick start
 
 Install Python 3.10+ and Blender with glTF export. [Download the project](https://github.com/HaiBienXD/agent-sprite-for3d/archive/refs/heads/main.zip) or clone it, then run this command from the repository root. Choose a fresh output directory each time.
@@ -73,6 +85,7 @@ Use a full-length front view with the arms clear of the torso and the legs apart
 ```sh
 python skills/generate3dmodel/scripts/forge_model.py image hero.png --human --output-dir outputs/model
 python skills/generate3danimation/scripts/forge3d.py image hero.png --human --output-dir outputs/hero
+python skills/generate3danimation/scripts/forge3d.py image hero.png --human --sword --output-dir outputs/hero-moves
 python skills/generate3danimation/scripts/forge3d.py duel hero.png rival.png --human --silk --output-dir outputs/fight
 ```
 

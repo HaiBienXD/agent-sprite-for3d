@@ -56,6 +56,18 @@ Từ hai tranh chính diện, Tuyết Lan và Hồng Liên bước vào trận �
 | Trang phục | [Tủ đồ Blender](../examples/gnm/wardrobe.blend) · [Bốn lớp trang phục](../examples/gnm/outfit-layers.webp) · [Góc sau](../examples/gnm/outfit-back.webp) |
 | Dáng người, mặt và tóc | [Tư thế nghỉ](../examples/gnm/figure.blend) · [Điều khiển nét mặt](../examples/gnm#edit-the-performance) · [Chỉnh tóc](../examples/gnm#shape-the-hair) |
 
+### Bộ chiêu kiếm
+
+[![Tuyết Lan vào thế thủ, ra ba nhát kiếm liền với một vòng xoay rồi chạy, tóc và tà áo bay phía sau](../examples/gnm/moves/moves.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/moves/moves.mp4)
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/moves/moves.mp4"><b>Xem đủ năm động tác</b></a> &nbsp; · &nbsp;
+  <a href="../examples/gnm/moves/animation.blend">Blender</a> &nbsp; · &nbsp;
+  <a href="../examples/gnm/moves/animation.glb">GLB có hoạt ảnh</a>
+</p>
+
+Một nhân vật với năm động tác: đứng nghỉ, đi, thế thủ, chạy và combo ba nhát. Tóc, tà áo, vạt váy và vai giáp chuyển động theo từng chiêu. Thêm `--sword` khi dựng một người từ ảnh để có cùng bộ chiêu.
+
 ## Bắt đầu
 
 Cài Python 3.10 trở lên và Blender có bộ xuất glTF. [Tải dự án](https://github.com/HaiBienXD/agent-sprite-for3d/archive/refs/heads/main.zip), giải nén rồi mở terminal ở thư mục gốc. Mỗi lần chạy hãy chọn một thư mục đầu ra mới.
@@ -73,6 +85,7 @@ Chọn ảnh toàn thân nhìn thẳng, hai tay tách khỏi thân và hai chân
 ```sh
 python skills/generate3dmodel/scripts/forge_model.py image hero.png --human --output-dir outputs/model
 python skills/generate3danimation/scripts/forge3d.py image hero.png --human --output-dir outputs/hero
+python skills/generate3danimation/scripts/forge3d.py image hero.png --human --sword --output-dir outputs/hero-moves
 python skills/generate3danimation/scripts/forge3d.py duel hero.png rival.png --human --silk --output-dir outputs/fight
 ```
 

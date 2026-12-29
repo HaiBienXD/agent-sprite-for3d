@@ -1,0 +1,51 @@
+{
+  "hair": "bun",
+  "hair_color": "#d3d2e5",
+  "crown": "lotus",
+  "gem": "#3461a3",
+  "earrings": true,
+  "armor": true,
+  "belt": true,
+  "hem": -0.07,
+  "build": 0.97,
+  "gloves": true,
+  "drape": "cascade",
+  "face": {
+    "work": "tuyet-lan",
+    "controls": true,
+    "iris": true,
+    "scale": 0.795,
+    "offset": [
+      0,
+      0.006,
+      0.022
+    ],
+    "neck_fit": true,
+    "iris_detail": true
+  },
+  "anatomy": {
+    "frame": 0,
+    "muscle": 0.27,
+    "lean": 0.5,
+    "waist": 0.98,
+    "hips": 1.015
+  },
+  "brocade": true,
+  "surface": {
+    "iris_color": "#767e98"
+  },
+  "attire": {
+    "motif": "cloud",
+    "folds": 1.04,
+    "train": 0.86,
+    "yoke": true
+  },
+  "groom": {
+    "part": -0.047,
+    "volume": 1.04,
+    "length": 0.98,
+    "wave": 0.93,
+    "seed": 174,
+    "strands": 32
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "blender": "4.5.2 LTS",
+  "rig": "Character",
+  "fps": 30.0,
+  "clips": [
+    {
+      "name": "Idle",
+      "start": 0,
+      "frames": 120,
+      "seconds": 4.0,
+      "loop": true
+    },
+    {
+      "name": "Walk",
+      "start": 0,
+      "frames": 32,
+      "seconds": 1.0666666666666667,
+      "loop": true,
+      "speed_mps": 1.278813
+    },
+    {
+      "name": "Guard",
+      "start": 0,
+      "frames": 72,
+      "seconds": 2.4,
+      "loop": true
+    },
+    {
+      "name": "Run",
+      "start": 0,
+      "frames": 20,
+      "seconds": 0.6666666666666666,
+      "loop": true,
+      "speed_mps": 4.296011
+    },
+    {
+      "name": "Combo",
+      "start": 0,
+      "frames": 94,
+      "seconds": 3.1333333333333333,
+      "loop": false
+    }
+  ],
+  "verified": {
+    "meshes": 17,
+    "skins": 1,
+    "joints": 78,
+    "animations": 5,
+    "channels": 1170
+  },
+  "source": {
+    "type": "image",
+    "image_size": [
+      1024,
+      1536
+    ],
+    "separation": "alpha",
+    "parts": [
+      "Body",
+      "Trousers",
+      "Tunic",
+      "Bracers",
+      "Boots",
+      "Armor",
+      "Belt",
+      "Collar",
+      "Sleeves",
+      "Skirt",
+      "Train",
+      "Portrait",
+      "Hair",
+      "Crown",
+      "Earrings"
+    ],
+    "design": {
+      "hair": "bun",
+      "hair_color": "#d3d2e5",
+      "gem": "#3461a3",
+      "crown": "lotus",
+      "earrings": true,
+      "armor": true,
+      "brocade": true,
+      "anatomy": {
+        "frame": 0,
+        "muscle": 0.27,
+        "lean": 0.5,
+        "waist": 0.98,
+        "hips": 1.015
+      },
+      "groom": {
+        "part": -0.047,
+        "volume": 1.04,
+        "length": 0.98,
+        "wave": 0.93,
+        "seed": 174,
+        "strands": 32
+      },
+      "attire": {
+        "motif": "cloud",
+        "folds": 1.04,
+        "train": 0.86,
+        "yoke": true
+      },
+      "belt": true,
+      "hem": -0.07,
+      "build": 0.97,
+      "gloves": true,
+      "drape": "cascade",
+      "surface": {
+        "iris_color": "#767e98",
+        "catchlight": 1.0,
+        "skin_detail": 1.0,
+        "weave": 1.0
+      },
+      "face": {
+        "vertices": 17821,
+        "triangles": 35324,
+        "texture_tiles": [
+          1001,
+          1002,
+          1004,
+          1006,
+          1007
+        ],
+        "neck_fit": true,
+        "iris_detail": true,
+        "shape_keys": 68,
+        "iris": true,
+        "scale": 0.795,
+        "offset": [
+          0,
+          0.006,
+          0.022
+        ]
+      }
+    },
+    "depth": 1.0,
+    "human": true,
+    "vertices": 259015,
+    "sword": true,
+    "rig": "biped"
+  }
+}
