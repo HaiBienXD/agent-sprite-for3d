@@ -1,8 +1,34 @@
-# Twin Moons · Fitted bodies and five-view faces
+# Twin Moons · Strand hair, fitted bodies and five-view faces
 
-[![Tuyết Lan in silver and Hồng Liên in crimson, rendered from the Blender scene](duelists.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/turn.mp4)
+[![Tuyết Lan and Hồng Liên with individually shaded strands in Blender](hair.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/hair.mp4)
 
-**[Watch the close-up](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/turn.mp4)** · [Watch the duel](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4) · [Editable Blender scene](duel.blend) · [Animated pair](duel.glb) · [Rig report](duel.json)
+**[Watch the hair turntable](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/hair.mp4)** · [Sculpt the strands](hair.blend) · [Watch the duel](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4) · [Editable duel](duel.blend) · [Animated pair](duel.glb) · [Rig report](duel.json)
+
+## Shape the hair
+
+[![Hairline and temple strands rendered directly from the editable curve study](hair-detail.webp)](hair.blend)
+
+The part follows the forehead and temples of each fitted head. Short fibers soften the hairline and frame the jaw. Tuyết Lan wears her silver hair in a wide cascade. Hồng Liên gathers her dark hair into a high ponytail. The long hair uses three pairs of bones per character. Each pair reacts to changes in head speed and direction, with the tips following a little later. These are keyed motions. Adjust them by hand for collisions in new poses.
+
+| To edit | Open | What to select |
+| --- | --- | --- |
+| Individual curves | [hair.blend](hair.blend) | Select **Tuyết Lan • Strands** or **Hồng Liên • Strands**. Use the Comb brush in Sculpt Mode. This frozen studio pose has 36,448 and 41,440 native hair curves respectively. Edits stay in the portrait. |
+| Shape at rest | [figure.blend](figure.blend) | Select **Fighter.A Hair** or **Fighter.B Hair**. In Edit Mode use the vertex groups **Select Roots**, **Select Forelocks**, **Select Knot** or **Select Lengths**. Move points without changing topology. |
+| An animated hairstyle | [duel.blend](duel.blend) | Edit the same guide groups in the duel. On the **Strands** child, change **Strands per guide** and **Radius** in **Individual strands**. Each frame samples the posed mesh. Render in Cycles for the full density. |
+| Hair in a game | [duel.glb](duel.glb) | The skinned locks, tapered mesh wisps, color and normal maps travel with the fighters. The extra Blender curves stay in the source project. |
+
+In [design.json](design.json), `groom.strands` sets the number of curves per guide column. The still uses 32. The viewport uses at most two per column and the moving studio shot uses up to twelve. The [settings table](../../skills/generate3danimation/references/humans.md#fit-the-hair) covers the part, volume, length, wave and seed. The curve layer uses Geometry Nodes on Blender 4.0 or newer. This scene was made in Blender 4.5.2.
+
+### Render and sculpt
+
+Run from the project root. Leave off `--optix` for CPU rendering. Use new output directories to keep earlier edits.
+
+```sh
+blender -b --factory-startup --disable-autoexec examples/gnm/duel.blend --python-exit-code 1 -P examples/gnm/hair_studio.py -- outputs/salon --sculpt
+blender -b --factory-startup --disable-autoexec examples/gnm/duel.blend --python-exit-code 1 -P examples/gnm/hair_studio.py -- outputs/portrait --optix
+blender -b --factory-startup --disable-autoexec examples/gnm/duel.blend --python-exit-code 1 -P examples/gnm/hair_studio.py -- outputs/spin --optix --orbit
+ffmpeg -framerate 24 -i outputs/spin/hair-%03d.png -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart outputs/hair.mp4
+```
 
 ## From training suit to battle dress
 
@@ -32,7 +58,7 @@ ffmpeg -framerate 24 -i outputs/figures/orbit-%03d.png -c:v libx264 -crf 15 -pix
 
 The [original portraits](../human/portraits.png) guided five newly generated images for each fictional character. From left to right, the nose points left in profile, left at three quarters, forward, right at three quarters and right in profile. Each set estimates how a single portrait might look from other angles. Lighting, ears and hairlines can vary between views.
 
-Each comparison shows generated references above and Blender renders below. The facial studies show the original neckline from the first GNM build. The new full-body rigs keep those head fits and use the updated clothing shown above.
+Each comparison shows generated references above and Blender renders below. The facial studies show the original hair and neckline from the first GNM build. The new full-body rigs keep those head fits and use the updated clothing shown above.
 
 ### Tuyết Lan
 
@@ -64,7 +90,7 @@ From the repository root, use Python 3.10+ and Blender with glTF export. This sc
 python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --human --design examples/gnm/design.json --silk --output-dir outputs/gnm
 ```
 
-Add `--video` for the fight. For the close-up, run the following from the repository root. Add `--optix` after `--turn` on a supported GPU. Replace `--turn` with `--angles` to render all ten stills shown above. Omit both to render only the two cover portraits.
+Add `--video` for the fight. For the original face camera setup, run the following from the repository root. Add `--optix` after `--turn` on a supported GPU. Replace `--turn` with `--angles` to render the ten face angles with the current mesh hairstyle. Omit both to render only the two cover portraits.
 
 ```sh
 blender -b --factory-startup --disable-autoexec examples/gnm/duel.blend --python-exit-code 1 -P examples/gnm/studio.py -- outputs/portraits --turn

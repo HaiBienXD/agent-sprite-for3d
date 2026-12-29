@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> &nbsp; · &nbsp;
+  <a href="#strand-hair"><b>Strand hair</b></a> &nbsp; · &nbsp;
   <a href="#full-body-rigs"><b>Full-body rigs</b></a> &nbsp; · &nbsp;
   <a href="#five-view-faces">Five-view faces</a> &nbsp; · &nbsp;
   <a href="#layered-characters">Layered characters</a> &nbsp; · &nbsp;
@@ -13,6 +14,16 @@
 </p>
 
 **Turn a character drawing into a textured 3D mesh, fit a skeleton and export animation clips in one command.** Keep the Blender file to edit the rig. Take the GLB into your game. Both skills run locally with Python and Blender, with or without an AI assistant.
+
+## Strand hair
+
+[![A full rotation of Tuyết Lan’s silver cascade and Hồng Liên’s high ponytail](examples/gnm/hair-turn.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/hair.mp4)
+
+**[Comb individual strands in Blender](examples/gnm/hair.blend)** · [Full-resolution portrait](examples/gnm/hair.webp) · [Hairline detail](examples/gnm/hair-detail.webp) · [Hair controls](examples/gnm#shape-the-hair) · [Blender scene](examples/gnm/duel.blend) · [Sword fight in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4) · [Animated GLB](examples/gnm/duel.glb)
+
+Tuyết Lan’s loose silver hair falls over her shoulders. Hồng Liên’s high ponytail follows her turns with a sharper swing. Both styles grow from guides fitted to the face. The close-up uses **77,888 individual curves** across the two characters. Open **hair.blend** to sculpt the strands in a still pose. In **duel.blend**, select **Fighter.A Strands** or **Fighter.B Strands** to change their density and thickness throughout the animation.
+
+For your own drawing, add `"groom": {"strands": 32}` to a [human design](skills/generate3danimation/references/humans.md#fit-the-hair). Use `--silk` for the duel to animate the long hair. Each game rig carries six hair bones, textured locks and fine mesh wisps. The extra curves stay in Blender.
 
 ## Full-body rigs
 
@@ -35,7 +46,7 @@ Use `"anatomy": {}` inside a `--human` design for the fitted adult body. Adjust 
 
 **[Watch the duel in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4)** · [Open the Blender scene](examples/gnm/duel.blend) · [Animated GLB](examples/gnm/duel.glb) · [Tuyết Lan](examples/gnm/fighter-a.glb) · [Hồng Liên](examples/gnm/fighter-b.glb)
 
-We generated five views of each swordswoman from the [original portraits](examples/human/portraits.png) and fitted two separate GNM heads. Each has a 2K skin texture, independently moving eyes and 68 facial shape keys. The studio shot above shows the results from different angles. In Blender, select **Fighter.A Portrait** and scrub to frame **23** to see Tuyết Lan blink. Hồng Liên follows at **25**.
+We generated five views of each swordswoman from the [original portraits](examples/human/portraits.png) and fitted two separate GNM heads. Each has a 2K skin texture, independently moving eyes and 68 facial shape keys. The studio shot above shows the original face study before the strand and outfit updates. In Blender, select **Fighter.A Portrait** and scrub to frame **23** to see Tuyết Lan blink. Hồng Liên follows at **25**.
 
 [See the ten input images and rebuild the scene](examples/gnm) with the included head meshes. You only need the pretrained models to fit a new face. [GNM asset credits and license](examples/gnm/NOTICE.md).
 

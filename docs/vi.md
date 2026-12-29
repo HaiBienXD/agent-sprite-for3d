@@ -2,6 +2,24 @@
 
 [English](../README.md) · [Tải cả dự án](https://github.com/HaiBienXD/agent-sprite-for3d/archive/refs/heads/main.zip) · [Xem phim có âm thanh](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/duel/duel.mp4)
 
+## Tóc theo từng sợi
+
+[![Vòng xoay 360° nhìn rõ ngôi tóc, búi tóc và đuôi ngựa](../examples/gnm/hair-turn.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/hair.mp4)
+
+**[Chải từng sợi trong Blender](../examples/gnm/hair.blend)** · [Ảnh 2560 × 1440](../examples/gnm/hair.webp) · [Cận cảnh từng sợi](../examples/gnm/hair-detail.webp) · [Mở cảnh Blender](../examples/gnm/duel.blend) · [Xem trận đấu](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4) · [Tải GLB có hoạt ảnh](../examples/gnm/duel.glb)
+
+Tóc bạc của Tuyết Lan buông thành nhiều lớp. Hồng Liên buộc tóc cao, phần đuôi vung theo mỗi lần xoay người. Ảnh cận cảnh dùng 36.448 sợi cho Tuyết Lan và 41.440 sợi cho Hồng Liên.
+
+Muốn sửa riêng từng sợi, mở **hair.blend** và chọn **Tuyết Lan • Strands** hoặc **Hồng Liên • Strands**. Vào **Sculpt Mode** rồi dùng cọ **Comb** để chải. Đây là bản tĩnh. Những chỉnh sửa trong file này chỉ áp dụng cho ảnh chân dung.
+
+Để sửa tóc trong chuyển động, làm theo các bước sau.
+
+1. Mở [figure.blend](../examples/gnm/figure.blend) để xem tóc ở tư thế nghỉ, hoặc [duel.blend](../examples/gnm/duel.blend) để sửa trực tiếp cảnh đấu. Trong **Hair**, chọn nhóm đỉnh `Select Forelocks` để sửa mái, `Select Knot` để sửa búi hoặc `Select Lengths` để sửa phần tóc dài. Giữ nguyên số đỉnh và cách nối các đỉnh.
+2. Chọn **Fighter.A Strands** hoặc **Fighter.B Strands**. Trong **Individual strands**, chỉnh **Strands per guide** để đổi mật độ và **Radius** để đổi độ dày. Khi xoay khung nhìn, Blender chỉ hiện tối đa hai sợi trên mỗi đường dẫn. Nhấn **F12** để xem đủ sợi bằng Cycles.
+3. Với nhân vật mới, thêm `"groom": {"strands": 32}` vào [thiết kế](../examples/gnm/design.json). Chỉnh [ngôi, độ phồng, chiều dài và độ gợn](../skills/generate3danimation/references/humans.md#fit-the-hair) riêng cho từng người. Thêm `--silk` khi dựng trận đấu để tóc dài chuyển động theo đầu.
+
+Bản GLB mang theo sáu xương tóc mỗi người, lọn tóc có vân và các sợi mảnh dựng bằng lưới. Lớp sợi dày dùng riêng cho Blender 4.0 trở lên.
+
 ## Dựng thân người theo nhân vật
 
 [![Tuyết Lan mặc giáp và ba góc nhìn khi chỉ mặc đồ tập](../examples/gnm/tuyet-lan/figure.webp)](../examples/gnm/tuyet-lan/figure.webp)
@@ -15,6 +33,8 @@ Mở `figure.blend` để chỉnh hai bộ xương ở tư thế nghỉ. Trong O
 Trong `design.json`, thêm `"anatomy": {}` để bật thân người trưởng thành. Chỉnh `frame`, `muscle`, `lean`, `waist` và `hips` riêng cho từng nhân vật theo [bảng thông số](../skills/generate3danimation/references/humans.md#fit-the-body-before-the-outfit). Bật `"brocade": true` để thêm nẹp áo và thêu nổi. Dữ liệu hình thể [MakeHuman CC0](../skills/generate3danimation/assets/figure) đã có trong skill. Tỷ lệ dưới trang phục và hình dáng mặt sau được ước lượng từ tranh gốc.
 
 ## Dựng khuôn mặt 3D từ năm góc
+
+Đoạn dưới ghi lại giai đoạn dựng mặt, trước khi cập nhật tóc và trang phục.
 
 [![Cận cảnh hai gương mặt GNM khi xoay góc máy và chớp mắt](../examples/gnm/turn.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/turn.mp4)
 
