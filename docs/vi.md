@@ -1,14 +1,42 @@
-<h1 align="center">Agent Sprite For3D</h1>
-
-<p align="center">Dựng nhân vật 3D từ tranh, gắn xương và xuất hoạt ảnh sang Blender hoặc GLB.</p>
+![Agent Sprite For3D — One drawing. Three dimensions. Editable Blender rigs and animated GLB](hero.webp)
 
 <p align="center">
   <a href="#bắt-đầu"><b>Bắt đầu</b></a> &nbsp; · &nbsp;
-  <a href="../examples/gnm">Twin Moons</a> &nbsp; · &nbsp;
+  <a href="#twin-moons">Twin Moons</a> &nbsp; · &nbsp;
   <a href="../skills/generate3dmodel/SKILL.md">Dựng hình</a> &nbsp; · &nbsp;
   <a href="../skills/generate3danimation/SKILL.md">Hoạt ảnh</a> &nbsp; · &nbsp;
   <a href="../README.md">English</a>
 </p>
+
+<table align="center">
+<tr>
+  <td align="center" width="33%"><a href="../examples/pip/animation.glb"><img src="../examples/pip/Walk.webp" width="260" alt="Mèo phi hành gia Pip bước đi"></a></td>
+  <td align="center" width="33%"><a href="../examples/fin/animation.glb"><img src="../examples/fin/Sway.webp" width="260" alt="Cá voi Fin bơi"></a></td>
+  <td align="center" width="33%"><a href="../examples/courier/animation.glb"><img src="../examples/courier/Wave.webp" width="260" alt="Robot giao hàng vẫy tay"></a></td>
+</tr>
+<tr>
+  <td align="center"><b>Pip</b><br><a href="../examples/pip/animation.blend">Blender</a> · <a href="../examples/pip/animation.glb">GLB</a></td>
+  <td align="center"><b>Fin</b><br><a href="../examples/fin/animation.blend">Blender</a> · <a href="../examples/fin/animation.glb">GLB</a></td>
+  <td align="center"><b>Courier</b><br><a href="../examples/courier/animation.blend">Blender</a> · <a href="../examples/courier/animation.glb">GLB</a></td>
+</tr>
+</table>
+
+<details>
+<summary><b>Từ tranh vẽ đến chuyển động của Pip</b></summary>
+
+| Ảnh gốc | Gắn xương | Bước đi | Vẫy tay |
+| :---: | :---: | :---: | :---: |
+| ![Pip](../examples/pip/pip.png) | ![Xương của Pip](../examples/pip/rig.png) | ![Đi bộ](../examples/pip/Walk.webp) | ![Vẫy tay](../examples/pip/Wave.webp) |
+
+Chạy lệnh này từ thư mục gốc của dự án để dựng lại Pip.
+
+```sh
+python skills/generate3danimation/scripts/forge3d.py image examples/pip/pip.png --output-dir outputs/pip --preview Walk
+```
+
+</details>
+
+## Twin Moons
 
 [![Tuyết Lan và Hồng Liên giao kiếm dưới trăng, ngự kiếm và triệu hồi kiếm trận](../examples/gnm/duel.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4)
 
@@ -17,8 +45,6 @@
   <a href="../examples/gnm/duel.blend">Cảnh Blender</a> &nbsp; · &nbsp;
   <a href="../examples/gnm/duel.glb">GLB có hoạt ảnh</a>
 </p>
-
-## Twin Moons
 
 Từ hai tranh chính diện, Tuyết Lan và Hồng Liên bước vào trận đấu dài 7,5 giây. Mỗi nhân vật có 66 xương và 68 điều khiển nét mặt. Mở Blender ở khung hình **17** để chỉnh lần chạm kiếm đầu tiên. Bản GLB giữ chuyển động đồng bộ của cả hai. Sân đấu, góc máy và hiệu ứng phép thuật nằm trong file Blender.
 

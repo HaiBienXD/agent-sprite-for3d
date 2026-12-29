@@ -1,14 +1,42 @@
-<h1 align="center">Agent Sprite For3D</h1>
-
-<p align="center">Turn character art into editable Blender rigs and animated GLB files.</p>
+![Agent Sprite For3D — One drawing. Three dimensions. Editable Blender rigs and animated GLB](docs/hero.webp)
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> &nbsp; · &nbsp;
-  <a href="examples/gnm">Twin Moons</a> &nbsp; · &nbsp;
+  <a href="#twin-moons">Twin Moons</a> &nbsp; · &nbsp;
   <a href="skills/generate3dmodel/SKILL.md">Modeling</a> &nbsp; · &nbsp;
   <a href="skills/generate3danimation/SKILL.md">Animation</a> &nbsp; · &nbsp;
   <a href="docs/vi.md">Tiếng Việt</a>
 </p>
+
+<table align="center">
+<tr>
+  <td align="center" width="33%"><a href="examples/pip/animation.glb"><img src="examples/pip/Walk.webp" width="260" alt="Pip the astronaut cat walking"></a></td>
+  <td align="center" width="33%"><a href="examples/fin/animation.glb"><img src="examples/fin/Sway.webp" width="260" alt="Fin the whale swimming"></a></td>
+  <td align="center" width="33%"><a href="examples/courier/animation.glb"><img src="examples/courier/Wave.webp" width="260" alt="Courier the robot waving"></a></td>
+</tr>
+<tr>
+  <td align="center"><b>Pip</b><br><a href="examples/pip/animation.blend">Blender</a> · <a href="examples/pip/animation.glb">GLB</a></td>
+  <td align="center"><b>Fin</b><br><a href="examples/fin/animation.blend">Blender</a> · <a href="examples/fin/animation.glb">GLB</a></td>
+  <td align="center"><b>Courier</b><br><a href="examples/courier/animation.blend">Blender</a> · <a href="examples/courier/animation.glb">GLB</a></td>
+</tr>
+</table>
+
+<details>
+<summary><b>How Pip goes from drawing to animation</b></summary>
+
+| Drawing | Skeleton | Walk | Wave |
+| :---: | :---: | :---: | :---: |
+| ![Pip](examples/pip/pip.png) | ![Pip’s rig](examples/pip/rig.png) | ![Walking](examples/pip/Walk.webp) | ![Waving](examples/pip/Wave.webp) |
+
+Run this from the repository root to rebuild Pip.
+
+```sh
+python skills/generate3danimation/scripts/forge3d.py image examples/pip/pip.png --output-dir outputs/pip --preview Walk
+```
+
+</details>
+
+## Twin Moons
 
 [![Tuyết Lan and Hồng Liên clash beneath the moon, take flight and summon a ring of swords. Watch Twin Moons in 1080p.](examples/gnm/duel.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4)
 
@@ -17,8 +45,6 @@
   <a href="examples/gnm/duel.blend">Blender scene</a> &nbsp; · &nbsp;
   <a href="examples/gnm/duel.glb">Animated GLB</a>
 </p>
-
-## Twin Moons
 
 Two drawings became a 7.5-second sword fight. Tuyết Lan and Hồng Liên each have a 66-bone rig and 68 facial controls. Open the Blender scene at frame **17** to edit the first blade clash. The GLB keeps both fighters in sync in one clip. The courtyard, cameras and spells stay in Blender.
 
