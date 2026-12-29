@@ -126,7 +126,7 @@ def fit(path, style, depth, silk, index, dest, *, human=False, design=None):
         if human:
             import human_detail
             body, rig, _, bounds, info, grip = human_detail.make(
-                Path(path), depth, reference=reference, design=design)
+                Path(path), depth, reference=reference, design=design, animate_hair=silk)
             rig["human"] = True
             info["human"] = True
         else:

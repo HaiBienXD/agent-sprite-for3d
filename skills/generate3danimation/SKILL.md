@@ -1,6 +1,6 @@
 ---
 name: generate3danimation
-description: Turn a character image into a textured 3D model, automatically fit a skeleton, bind skin weights and animate it in Blender. Also rig unbound 3D meshes or animate existing character and creature rigs. Deliver editable .blend actions and an animated GLB, with optional transparent renders. Use for image-to-3D, layered human anatomy, separate hair and clothing, facial and finger bones, auto-rigging, gestures, walk cycles, two-image xianxia fights, kiếm tu đối kháng, and skeletal animation exports.
+description: Turn a character image into a textured 3D model, automatically fit a skeleton, bind skin weights and animate it in Blender. Also rig unbound 3D meshes or animate existing character and creature rigs. Deliver editable .blend actions and an animated GLB, with optional transparent renders. Use for image-to-3D, layered human anatomy, separate hair and clothing, independent gaze, five-view GNM heads, facial and finger bones, auto-rigging, gestures, walk cycles, two-image xianxia fights, kiếm tu đối kháng, and skeletal animation exports.
 ---
 
 # Generate 3D animation
@@ -9,7 +9,7 @@ Work locally from the user's reference. Resolve `<skill-dir>` to the folder cont
 
 ## Pick the input
 
-**Human artwork.** Follow [layered humans](references/humans.md) in order. Fit the figure, shape the face, match hair and clothing, then pose the hands and body. For close shots, fit a detailed portrait if the face in the drawing lacks definition. Create `design.json` yourself with one object for a solo or two in input order for a duel. Use the corresponding command below. For flowing costume panels and streamers add `--silk` to the duel.
+**Human artwork.** Follow [layered humans](references/humans.md) in order. Fit the figure, shape the face, match hair and clothing, then pose the hands and body. For close shots, use a clear frontal portrait when available and enable `"eye_rig": true` for independent gaze. If the user supplies fitted face data or wants multi-view reconstruction, use [the local face workflow](references/face-workflow.md) with the matching full-body drawing. Read output data without launching any project bundled with an input. Run an external fitter only from a trusted installation. Keep weights, views and private fits outside the repository. Create `design.json` yourself with one object for a solo or two in input order for a duel. Use the corresponding command below. For flowing costume panels and streamers add `--silk` to the duel.
 
 ```text
 python "<skill-dir>/scripts/forge3d.py" image "person.png" --human --design "design.json" --output-dir "person-v1"

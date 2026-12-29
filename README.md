@@ -18,11 +18,13 @@
 
 **[Watch the new duel in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)** · [Edit in Blender](examples/human/duel.blend) · [Animated GLB](examples/human/duel.glb) · [Tuyết Lan](examples/human/fighter-a.glb) · [Hồng Liên](examples/human/fighter-b.glb)
 
-[![Tuyết Lan and Hồng Liên flank close-ups of a sword grip and a two-finger seal.](examples/human/details.webp)](examples/human)
+[![Tuyết Lan and Hồng Liên glance at each other and blink in a close-up from their Blender rigs.](examples/human/gaze.webp)](examples/human)
+
+**Watch the eyes lead the turn.** Set `"eye_rig": true` in a human [design](examples/human/design.json) for two modeled eyes that rotate inside the lids. In the duel, each fighter tracks her opponent. The close-up above is a separate studio take using those same bones. [See the full portraits and sword grip](examples/human/details.webp).
 
 Tuyết Lan wears overlapping lotus petals. Hồng Liên wears gold phoenix feathers. Their armor moves with the upper arms so they can raise a sword without lifting the whole collar. Pause at **frame 17** for the grip and **108** for Tuyết Lan’s casting gesture.
 
-Open the Blender scene and search the Outliner for **Fighter.A**. Hide her armor, take off the crown or change the hair. A complete rigged figure stays underneath. Each fighter has **13 separate meshes and 60 bones**, including three joints on every finger and controls for the jaw, eyelids and brows.
+Open the Blender scene and search the Outliner for **Fighter.A**. Hide her armor, take off the crown or change the hair. A complete rigged figure stays underneath. Each fighter has **15 separate meshes and 62 bones**, including three bones per finger and controls for each eye, eyelid, brow and the jaw. The long hair and streamers move together on the silk rig.
 
 ![Tuyết Lan shown as the same model with progressively more layers visible, from fitted base suit through hair, tunic and armor](examples/human/tuyet-lan.webp)
 
@@ -33,6 +35,8 @@ python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tu
 ```
 
 Add `--video` to render. For one person, run `image hero.png --human --output-dir outputs/hero` with the animation skill for a 53-bone rig, or the modeling skill for separate unbound meshes. Start with a full-length front A-pose. Hidden anatomy and rear surfaces are estimates. Unusual clothing cuts and hairstyles may need further modeling.
+
+**Already have five views or a fitted GNM head?** The optional [face workflow](skills/generate3danimation/references/face-workflow.md) reads a local neutral mesh, tiled color maps and optional expression controls. Use `"face": {"work":"head-a"}` in your design to attach the result. The fitting software and weights are separate. The video above uses the drawing and portrait route.
 
 [Explore the layers and reproduce the renders](examples/human) · [Design fields and reference guide](skills/generate3danimation/references/humans.md)
 

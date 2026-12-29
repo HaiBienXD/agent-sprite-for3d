@@ -27,6 +27,10 @@ Use the actual reference to choose proportions and parts. A front-facing human t
 | Field | What to choose |
 | --- | --- |
 | `hair` | `short`, `loose`, `bun` or `none`. Automatic fitting guesses short or bun. |
+| `drape` | Optional `cascade` or `ponytail` with `hair` set to `bun`. In a duel with `--silk`, the roots stay on Head and the lengths blend into Hair and HairTip. |
+| `eye_rig` | Boolean. Enable for individually poseable globes and a modeled lash line. |
+| `chin`, `cheeks` | Lower face length multiplier from 0.87 to 1.13 and cheek width from 0.92 to 1.08. Both default to 1. |
+| `smile`, `tilt` | Lip corner lift from −0.10 to 0.14 and outer eye lift from −0.06 to 0.06, in half eye spacings. Tilt requires `eye_rig`. Both default to 0. |
 | `hair_color`, `gem` | Six hexadecimal sRGB digits, optionally prefixed with #. Sample the middle tones, avoiding painted highlights. |
 | `crown` | Defaults to `none`. Both `lotus` and `phoenix` require `hair` set to `bun`. |
 | `earrings`, `armor`, `belt`, `gloves` | Booleans. Only the belt is enabled by default. The fingerless gloves belong to Bracers. Shoulder plates follow the crown motif. Without a crown, a gem with red above blue selects phoenix, otherwise lotus. |
@@ -44,10 +48,10 @@ Add this field inside the character's design object. Measure each image separate
 {
   "portrait": {
     "image": "portraits.png",
-    "eyes": [305, 612, 395],
-    "nose": 612,
-    "lips": 718,
-    "chin": 878
+    "eyes": [307, 609, 393],
+    "nose": 615,
+    "lips": 714,
+    "chin": 882
   }
 }
 ```
@@ -55,6 +59,12 @@ Add this field inside the character's design object. Measure each image separate
 - Use exactly these five fields. Save the PNG or JPEG alongside the design or in a subfolder. Use a relative path with no `..` components.
 - Measure pixels from the top left of the entire image, with x increasing rightward and y downward. `eyes` holds the image-left pupil x, image-right pupil x and shared pupil y. The remaining values are y coordinates for the base of the nose, lip seam and bottom of the chin. Keep `0 < left < right < width` and `0 < eye row < nose < lips < chin <= height`.
 - The landmarks align the portrait texture with the sculpted features. Each exported character embeds the whole source image. Use separate portraits if one character's file should exclude the other face.
+
+## Articulated eyes or a fitted head
+
+- To change gaze in close-up, add `"eye_rig": true` to the design for that person. The generator cuts eyelid openings, adds a lash line and models two globes. The color comes from the area below the pupils. Keep this off for heavily stylized eyes or poor landmark fits. It defaults to false for compatibility.
+- To use an existing result from `face_workflow`, follow [the five-view guide](face-workflow.md). Set `"face": {"work":"head-a"}` for that character and omit `portrait`, `jaw`, `bridge`, `chin`, `cheeks`, `smile`, `tilt` and `eye_rig`. This replaces the entire procedural portrait with the fitted head and binds its eye surfaces. Add the optional iris or expression products only when present. In a duel each character can use a different route.
+- In either rigged case, `Eye.L` and `Eye.R` turn independently of `Head`. Local Z moves the gaze sideways and local X moves it vertically. Built-in solo clips include glances. Duel eyes follow the opposing character with limited travel. Custom motion JSON can supply its own eye rotations.
 
 ## Choose an output
 
@@ -65,13 +75,13 @@ python "<skill-dir>/scripts/forge3d.py" image "hero.png" --human --design "desig
 python "<skill-dir>/scripts/forge3d.py" duel "a.png" "b.png" --human --design "pair.json" --silk --output-dir "duel-v1"
 ```
 
-The solo rig has 53 bones. It includes a jaw, paired lids and brows, and three bones on every digit. Idle and Wave include blinks. Each duelist has 54 bones with the sword, or 60 with the extra cloth and ribbon controls from `--silk`. The hairstyle follows the head. The ribbon bones animate the streamers. Face paint supplies iris and lip color. Small lid and jaw movements work through skeletal weights. Independent gaze, speech and cloth simulation require further authoring.
+The solo rig has 53 bones. It includes a jaw, paired lids and brows, and three bones on every digit. Idle and Wave include blinks. Each duelist has 54 bones with the sword, or 60 with the extra cloth and ribbon controls from `--silk`. The scalp follows the head. Ribbon bones animate the streamers and optional flowing lengths. Both articulated-eye routes add two bones, giving 55 in a solo or 62 in a duel with streamers. Small lid and jaw movements use skeletal weights. Speech and cloth simulation require further authoring.
 
 For a static model with no skeleton use the sibling model skill with the same single-character design. To keep independent poseable characters from a duel use its two fighter GLBs. For one poseable character use the animation skill and open the armature in rest position.
 
 ## Finish the pose and materials
 
-- In Blender, isolate Body and Portrait and inspect the front, side and rear. A plain fitted base suit covers the torso and legs. Turn Hair, Tunic, Trousers, Boots, Bracers and optional accessories back on one at a time. Check the temples, chin, neck, wrists, hem and boot tops. The generator approximates missing surfaces and wraps visible fabric artwork around the rear. Some painted ornamentation may remain on the clothes.
+- In Blender, isolate Body, Portrait and any Globe.L/R objects and inspect the front, side and rear. A plain fitted base suit covers the torso and legs. Turn Hair, Tunic, Trousers, Boots, Bracers and optional accessories back on one at a time. Check the temples, chin, neck, wrists, hem and boot tops. The generator approximates missing surfaces and wraps visible fabric artwork around the rear. Some painted ornamentation may remain on the clothes.
 - This is a stylized human construction kit. For another hairstyle, garment cut, helmet or signature object beyond the options, model that part separately in a project copy. Use [hair guides](../scripts/human_hair.py), [tailoring sections](../scripts/human_body.py) and [ornament geometry](../scripts/human_jewelry.py) as starting points. Fit the part to the measured rig, bind rigid pieces to the relevant bone and match flexible weights to the underlying limb. Keep each piece separately selectable. Do not silently substitute an unrelated preset or a silhouette if the requested features are missing.
 - For a natural stance, shift weight onto one leg, offset the shoulders against the hips and give each finger a slightly different curl. Aim the head toward the opponent. Let the wrist follow the forearm through recovery. In the duel, the grip is visible at frame 17, the open hand at 60 and the casting fingers at 130.
 - Use a broad, off-axis light to reveal the cheekbones and the nose in three-quarter view. Preserve the softer skin highlights and sharper reflections on the eyes, lips and metal. Allow for the extra geometry, texture memory and draw calls in the target engine.

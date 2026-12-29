@@ -16,7 +16,7 @@ The four original drawings below were generated with a built-in image tool. The 
 
 ## Close-up artwork
 
-The [layered edition](../examples/human) also uses a [portrait sheet](../examples/human/portraits.png) generated from the two full-length drawings below. The new portraits interpret details too small to resolve in the inputs. The [design file](../examples/human/design.json) lists the facial landmarks in image pixels. Each GLB containing one of these faces embeds the entire sheet.
+The [layered edition](../examples/human) also uses a [portrait sheet](../examples/human/portraits.png) generated from the two full-length drawings below. The updated portraits interpret details too small to resolve in the inputs. The flowing silver hair and high dark ponytail are variations designed for the animated edition. The [design file](../examples/human/design.json) lists the facial landmarks in image pixels. Each GLB containing one of these faces embeds the entire sheet.
 
 ## Tuyết Lan
 

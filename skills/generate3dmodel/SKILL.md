@@ -1,6 +1,6 @@
 ---
 name: generate3dmodel
-description: Build editable 3D character models for Blender and GLB from a single character illustration or a design brief. Use for layered human models with separate hair, clothes, accessories and articulated hand geometry, textured static meshes, creature models and poseable xianxia sword cultivators. For animation clips, use generate3danimation.
+description: Build editable 3D character models for Blender and GLB from a single character illustration or a design brief. Use for layered human models with separate hair, clothes, fitted GNM faces, articulated eyes, accessories and articulated hand geometry, textured static meshes, creature models and poseable xianxia sword cultivators. For animation clips, use generate3danimation.
 ---
 
 # Generate 3D model
@@ -9,7 +9,7 @@ Use the user's artwork or brief. Resolve `<skill-dir>` to this folder. The launc
 
 ## From artwork
 
-For a human, follow [layered human modeling](../generate3danimation/references/humans.md). Match the underlying figure first. Fit the jaw and nose to the character and add an optional detailed portrait for close shots. Then match the hair, costume, gloves and accessories. Write the design from the reference and use the following command for an editable static model.
+For a human, follow [layered human modeling](../generate3danimation/references/humans.md). Match the underlying figure first. Fit the jaw and nose to the character and add an optional detailed portrait for close shots. Use `"eye_rig": true` for separate modeled eyeballs. For a fitted neutral head, follow the [multi-view face guide](../generate3danimation/references/face-workflow.md) and use `face` in place of the portrait settings. Then match the hair, costume, gloves and accessories. Write the design from the reference and use the following command for an editable static model.
 
 ```text
 python "<skill-dir>/scripts/forge_model.py" image "person.png" --human --design "design.json" --output-dir "person-v1"

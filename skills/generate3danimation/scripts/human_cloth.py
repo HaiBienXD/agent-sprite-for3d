@@ -55,20 +55,23 @@ def collar(tailor):
         for i in range(41):
             a = (pi+.025)*(1-i/40)
             v = max(0,cos(a))
-            t = .954-.121*max(0,1-a/1.52)
+            t = .968-.126*max(0,1-a/1.52)
             row = []
             for j in range(8):
                 h=j/7
-                radius = .055 + .016*h + .017*h*v**2 + .019*v
-                x = sign*((.058+.032*h)*sin(a)*tailor.scale - .004*v**4)
-                y = -cos(a)*radius*tailor.depth - .0015*sign
-                z = tailor.hip.z+tailor.height*(t-.038*h)
+                # Roll the lapel out beyond the underlying tunic at the
+                # clavicles, then close its inner edge against the neck.
+                radius = .060 + .030*h + .016*h*v**2 + .022*v
+                x = sign*((.065+.036*h)*sin(a)*tailor.scale - .009*v**4)
+                y = -cos(a)*radius*tailor.depth - .0028*sign*v**4
+                z = tailor.hip.z+tailor.height*(t-.040*h)
                 weights = _weight("Chest","Head",(t-.038*h-.91)/.16)
                 row.append(((x,y,z),weights,(0,0)))
             grid.append(row if sign>0 else row[::-1])
         _cloth(tailor.coat,grid,cloth)
         for k in (0,-1):
             _cord(tailor.coat,[r[k] for r in grid],.0017,tailor.seam)
+        _cord(tailor.coat,[r[-2 if sign>0 else 1] for r in grid],.0007,tailor.seam)
 
 
 def panels(tailor):

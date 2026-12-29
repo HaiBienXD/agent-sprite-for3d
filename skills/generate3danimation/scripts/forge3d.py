@@ -50,6 +50,29 @@ def read_design(parser, args, *, pair=False):
     elif not isinstance(design, dict):
         parser.error("Image --design requires a single JSON object.")
     for item in design if pair else [design]:
+        if "face" in item:
+            if {"portrait", "jaw", "bridge", "eye_rig", "chin", "cheeks", "smile", "tilt"} & item.keys():
+                parser.error("A fitted face replaces the portrait and procedural face settings.")
+            face = item["face"]
+            if (not isinstance(face, dict) or not isinstance(face.get("work"), str)
+                    or not face["work"].strip() or face.keys() - {"work","scale","offset","controls","iris"}):
+                parser.error("Use face.work with optional scale, offset, controls and iris.")
+            if any(type(face.get(name, False)) is not bool for name in ("controls","iris")):
+                parser.error("face.controls and face.iris must be booleans.")
+            size, shift = face.get("scale",1), face.get("offset",[0,0,0])
+            if type(size) not in (int,float) or not .75 <= size <= 1.25:
+                parser.error("Use a face scale from 0.75 to 1.25.")
+            if (not isinstance(shift,list) or len(shift)!=3 or
+                    any(type(x) not in (int,float) or not -.1 <= x <= .1 for x in shift)):
+                parser.error("Use face.offset [x,y,z] within 0.1 m on each Blender axis.")
+            relative = Path(face["work"])
+            base = args.design.parent.resolve()
+            path = (base / relative).resolve()
+            if relative.anchor or ".." in relative.parts or not path.is_relative_to(base):
+                parser.error("Keep the fitted face under the design folder.")
+            if not (path / "consensus/face-v1.npz").is_file():
+                parser.error("Missing consensus/face-v1.npz. Supply a fitted face workflow directory.")
+            face["work"] = str(path)
         if "portrait" not in item:
             continue
         portrait = item["portrait"]

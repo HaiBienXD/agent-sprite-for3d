@@ -155,7 +155,26 @@ def _sculpt(ref, rig, fit):
     jaw, bridge = getattr(ref, "structure", (1.,1.))
     shape = 1+(jaw-1)*_smooth((t-.35)/1.3)
     d += (bridge-1)*.77*np.exp(-((t-.81)/.59)**2-(x/.31)**2)
-    xyz = np.column_stack((cx+r*x*shape, -r*d, eye-r*t))
+    design = getattr(ref, "design", {})
+    sockets = None
+    if getattr(ref,"eye_rig",False):
+        import human_eyes
+        sockets = human_eyes.open_lids(n, m, x, t, d, design.get("tilt",0.))
+    # Keep the painted landmarks stationary in UV space while sculpting the
+    # malar plane, mandible and lips. A gradual taper avoids a flat jaw hinge.
+    cheek = design.get("cheeks",1.)-1
+    fullness = _smooth((t-.24)/.52)*_smooth((1.92-t)/.97)
+    shape += cheek*fullness
+    height = t+(design.get("chin",1.)-1)*np.maximum(0.,t-.65)
+    corners = np.exp(-((abs(x)-.56)/.29)**2-((t-mouth)/.35)**2)*_smooth(a)
+    height -= design.get("smile",0.)*corners
+    if sockets is not None:
+        shape -= .057*_smooth((t-1.11)/.93)
+        d += .056*fullness*np.exp(-((abs(x)-1.20)/.60)**2)*_smooth(a)
+        d -= .074*_smooth((t-1.74)/.85)*_smooth(a)
+        d -= .066*np.exp(-(x/.34)**2-((t-mouth*.645+.13)/.25)**2)
+        d += .031*np.exp(-(x/.53)**2-((t-mouth-.065)/.10)**2)
+    xyz = np.column_stack((cx+r*x*shape, -r*d, eye-r*height))
     i = np.arange(n*(m-1))
     j = i + 1 - n*(i%n == n-1)
     faces = np.column_stack((i, i+n, j+n, j)).tolist()
@@ -167,11 +186,11 @@ def _sculpt(ref, rig, fit):
     skin_mat = getattr(ref,"face_paint",ref.paint).copy()
     skin_mat.name = "Portrait skin"
     shader = skin_mat.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Roughness"].default_value = .56
+    shader.inputs["Roughness"].default_value = .49 if sockets is not None else .56
     sss = shader.inputs.get("Subsurface Weight") or shader.inputs.get("Subsurface")
     if sss is not None and "Subsurface Scale" in shader.inputs:
-        sss.default_value = .07
-        shader.inputs["Subsurface Scale"].default_value = .0014
+        sss.default_value = .145 if sockets is not None else .07
+        shader.inputs["Subsurface Scale"].default_value = .0025 if sockets is not None else .0014
     surface.materials.append(skin_mat)
     surface.materials.append(ref.rear)
     eyes = skin_mat.copy()
@@ -205,6 +224,17 @@ def _sculpt(ref, rig, fit):
         uv = np.column_stack(((mid+unit*tx)/w, 1-y/h))
     else:
         uv = np.column_stack(((mid+unit*tx)/w, 1-(row+unit*ty)/h))
+    if sockets is not None:
+        # Keep the source sclera and its painted glints out of the new lids.
+        # The color sampling follows the original lash line while the mesh
+        # follows its own socket. Moving one should not expose a second iris.
+        for top, bottom in sockets["rims"]:
+            u = np.linspace(-1, 1, len(top))
+            fade = (1-u*u).clip(0,1)**.55
+            for rim, direction, amount in ((top,-1,.093),(bottom,1,.039)):
+                for step in range(7):
+                    ids = rim + direction*n*step
+                    uv[ids,1] -= direction*amount*unit/h*fade*(1-step/7)**1.7
     corners = np.empty(len(surface.loops), np.int32)
     surface.loops.foreach_get("vertex_index", corners)
     surface.uv_layers.new(name="Reference").data.foreach_set("uv", uv[corners].astype('f').ravel())
@@ -226,7 +256,8 @@ def _sculpt(ref, rig, fit):
     if hasattr(ref,"landmarks"):
         u = abs(x[i])-1
         v = t[i]+.14*u-.04
-        indices[:-2][((u/.457)**2+(v/.147)**2<1) & (a[i]>.55)] = 2
+        if sockets is None:
+            indices[:-2][((u/.457)**2+(v/.147)**2<1) & (a[i]>.55)] = 2
         indices[:-2][((x[i]/.582)**2+((t[i]-mouth)/.16)**2<1) & (a[i]>.7)] = 3
     surface.polygons.foreach_set("material_index", indices)
     rgba = np.ones((len(corners),4), np.float32)
@@ -238,6 +269,8 @@ def _sculpt(ref, rig, fit):
     bpy.context.scene.collection.objects.link(obj)
     obj.vertex_groups.new(name="Head").add(list(range(n*m)),1,"REPLACE")
     obj.modifiers.new("Skin", "ARMATURE").object = rig
+    if sockets is not None:
+        ref.sockets = sockets
     return obj, (np.arange(n*m), x, t, d)
 
 
@@ -288,7 +321,7 @@ def _ears(body, fit):
     mesh.update()
 
 
-def _controls(body, rig, fit, sculpt):
+def _controls(body, rig, fit, sculpt, sockets=None):
     cx, eye, r, mouth, *_ = fit
     ids, x, t, d = sculpt
     bpy.context.view_layer.objects.active = rig
@@ -319,6 +352,8 @@ def _controls(body, rig, fit, sculpt):
         weights["UpperLid"+side] = zone*np.clip((.09-lash)/.36,0,1)*_smooth((lash+.64)/.37)
         weights["LowerLid"+side] = zone*np.clip((lash-.09)/.18,0,1)*_smooth((.59-lash)/.32)
         weights["Brow"+side] = zone*_smooth((-lash-.31)/.22)*_smooth((1.02+lash)/.36)
+    if sockets is not None:
+        weights.update(sockets["weights"])
     remainder = np.full(len(ids), 256, np.int32)
     for name, weight in weights.items():
         group = body.vertex_groups.new(name=name)
@@ -338,7 +373,11 @@ def _controls(body, rig, fit, sculpt):
 
 def build(ref, rig, fit):
     portrait, sculpt = _sculpt(ref, rig, fit)
-    _controls(portrait, rig, fit, sculpt)
+    sockets = getattr(ref,"sockets",None)
+    _controls(portrait, rig, fit, sculpt, sockets)
+    if sockets is not None:
+        import human_eyes
+        human_eyes.finish(ref, rig, fit, portrait, sockets)
     _ears(portrait, fit)
     return portrait
 
@@ -351,9 +390,10 @@ def pose(rig, frame):
         return u*u*(3-2*u)
     closed = max(pulse(k+offset, 2.8) for k in (23, 72, 99, 161))
     effort = max(pulse(k, 9) for k in (17, 32, 82, 143, 154))
+    upper, lower = (-.161,.067) if rig.get("sculpted_lids") else (-.348,.173)
     for side in (".L", ".R"):
-        for name, amount in (("UpperLid", -.348*closed-.028*effort),
-                             ("LowerLid", .173*closed+.028*effort),
+        for name, amount in (("UpperLid", upper*closed-.019*effort*(1-closed)),
+                             ("LowerLid", lower*closed+.012*effort*(1-closed)),
                              ("Brow", -.088*effort+.028*sin(.16*frame))):
             bone = rig.pose.bones[name+side]
             bone.location.y = amount*r

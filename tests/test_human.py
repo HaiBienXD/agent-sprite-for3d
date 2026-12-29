@@ -31,7 +31,7 @@ DIGITS = ("Thumb", "Index", "Middle", "Ring", "Pinky")
 FINGERS = bilateral(*(f"{digit}.{n:02d}" for digit in DIGITS for n in range(1, 4)))
 LIDS_AND_BROWS = bilateral("Brow", "UpperLid", "LowerLid")
 HUMAN = BODY | FINGERS | LIDS_AND_BROWS | {"Jaw"}
-FIGHTER = HUMAN | {"Sword", "Hair", "HairTip"} | bilateral("Robe", "RobeTip")
+FIGHTER = HUMAN | bilateral("Eye") | {"Sword", "Hair", "HairTip"} | bilateral("Robe", "RobeTip")
 
 
 class HumanArgs(unittest.TestCase):
@@ -132,7 +132,7 @@ class HumanPipeline(unittest.TestCase):
             doc, data = _read_glb(folder / source["model"])
             parts = {n["name"] for n in doc["nodes"] if "mesh" in n}
             self.assertEqual(set(source["parts"]), parts)
-            self.assertTrue({"Sword","Silk","Crown","Earrings","Armor"} <=
+            self.assertTrue({"Sword","Silk","Crown","Earrings","Armor","Globe.L","Globe.R"} <=
                             {p.split()[-1] for p in parts})
             self.assertFalse(doc.get("animations"))
             self.assertEqual(len(doc["skins"]), 1)
@@ -149,7 +149,7 @@ class HumanPipeline(unittest.TestCase):
         self.assertEqual(len(doc["skins"]), 2)
         for index in range(2):
             joints = self.assert_skin(doc, data, index, FIGHTER)
-            for name in sorted(FINGERS | LIDS_AND_BROWS | {"Jaw"}):
+            for name in sorted(FINGERS | LIDS_AND_BROWS | {"Jaw"} | bilateral("Eye")):
                 with self.subTest(skin=index, joint=name):
                     rotate = name not in LIDS_AND_BROWS
                     sampler = channels[joints[name], "rotation" if rotate else "translation"]

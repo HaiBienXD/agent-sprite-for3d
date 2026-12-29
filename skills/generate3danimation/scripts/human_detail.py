@@ -30,7 +30,8 @@ def _design(ref, fit, options):
               "gem": "bc203e" if warm else "479df8",
               "crown": "none", "earrings": False, "armor": False,
               "belt": True, "hem": -.05, "build": 1.0, "gloves": False,
-              "jaw": 1., "bridge": 1.}
+              "jaw": 1., "bridge": 1., "eye_rig": False, "drape": None,
+              "chin": 1., "cheeks": 1., "smile": 0., "tilt": 0.}
     if options:
         unknown = options.keys() - design.keys()
         if unknown:
@@ -40,12 +41,15 @@ def _design(ref, fit, options):
                          ("crown", ("lotus","phoenix","none"))):
         if design[key] not in allowed:
             raise ValueError(f"Choose {key} from {allowed}")
+    if design["drape"] not in (None, "cascade", "ponytail") or (design["drape"] and design["hair"]!="bun"):
+        raise ValueError("Use cascade or ponytail with the bun hairstyle")
     if design["crown"] != "none" and design["hair"] != "bun":
         raise ValueError("These crown mounts require the bun hairstyle")
-    for key in ("earrings","armor","belt","gloves"):
+    for key in ("earrings","armor","belt","gloves","eye_rig"):
         if type(design[key]) is not bool:
             raise ValueError(f"Use a boolean for {key}")
-    for key,lo,hi in (("hem",-.18,.08),("build",.85,1.18),("jaw",.89,1.12),("bridge",.85,1.15)):
+    for key,lo,hi in (("hem",-.18,.08),("build",.85,1.18),("jaw",.89,1.12),("bridge",.85,1.15),
+                      ("chin",.87,1.13),("cheeks",.92,1.08),("smile",-.10,.14),("tilt",-.06,.06)):
         if type(design[key]) not in (int,float) or not lo <= design[key] <= hi:
             raise ValueError(f"Use a value between {lo} and {hi} for {key}")
     for key in ("gem","hair_color"):
@@ -54,10 +58,11 @@ def _design(ref, fit, options):
     return design
 
 
-def make(path, depth, reference="reference", design=None):
+def make(path, depth, reference="reference", design=None, animate_hair=False):
     ref = Reference(path,reference)
     fit = human_face.features(ref)
     options = dict(design or {})
+    fitted = options.pop("face",None)
     closeup = options.pop("portrait",None)
     design = _design(ref,fit,options)
     if closeup:
@@ -65,6 +70,7 @@ def make(path, depth, reference="reference", design=None):
         fit = human_face.portrait(ref, fit, closeup, reference)
         design["portrait"] = {**closeup,"image":Path(closeup["image"]).name}
     ref.structure = design["jaw"],design["bridge"]
+    ref.design = design
     palette = dict(design)
     for key in ("gem","hair_color"):
         rgb = bytes.fromhex(design[key].lstrip("#"))
@@ -72,9 +78,18 @@ def make(path, depth, reference="reference", design=None):
     rig,spec = ref.skeleton(fit)
     body = human_body.Tailor(rig,ref,fit,palette,depth).finish()
     grip = human_hands.build(body,rig,fit[4],palette["gem"] if design["gloves"] else None)
-    human_face.build(ref,rig,fit)
+    if fitted:
+        from fitted_head import build as attach_head
+        # Do not leak a private work path into project receipts.
+        for key in ("jaw","bridge","eye_rig","chin","cheeks","smile","tilt"):
+            design.pop(key)
+        design["face"] = attach_head(rig,fit,fitted,reference)
+    else:
+        ref.eye_rig = design["eye_rig"]
+        human_face.build(ref,rig,fit)
     if design["hair"] != "none":
-        human_hair.build(rig,fit,palette["hair_color"],design["hair"])
+        human_hair.build(rig,fit,palette["hair_color"],design["hair"],
+                         drape=design["drape"], animate=animate_hair)
     human_jewelry.build(rig,fit,tuple(palette["gem"]),design["crown"],design["earrings"])
     bpy.context.view_layer.update()
     layers = [o for o in bpy.context.scene.objects if o.type=="MESH" and o.find_armature()==rig]
@@ -100,10 +115,17 @@ def gestures(rig, spec):
         if clip["name"] != "Walk":
             blink = 8 if clip["name"] == "Wave" else 30
             for side in (".L", ".R"):
-                for part, delta in (("UpperLid", -.348), ("LowerLid", .173)):
+                upper, lower = (-.161,.067) if rig.get("sculpted_lids") else (-.348,.173)
+                for part, delta in (("UpperLid", upper), ("LowerLid", lower)):
                     bones[part+side] = {"location": [
                         [0, 0, 0, 0], [blink-2, 0, 0, 0], [blink, 0, rig["eye_unit"]*delta, 0],
                         [blink+3, 0, 0, 0], [end, 0, 0, 0]]}
+        if "Eye.L" in rig.data.bones:
+            for side in (".L", ".R"):
+                glance = 1.7 if clip["name"] == "Walk" else 6.
+                bones["Eye"+side] = {"rotation": [
+                    [0, 0, 0, 0], [end//5, 0, 0, 0], [end//5+2, -1, 0, glance],
+                    [end//2, -1, 0, glance], [end//2+3, 0, 0, 0], [end, 0, 0, 0]]}
         for bone in rig.data.bones:
             if "curl" not in bone:
                 continue

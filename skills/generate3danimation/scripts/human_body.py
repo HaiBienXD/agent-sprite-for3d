@@ -191,7 +191,7 @@ class Tailor:
                  (.896,54,52,0),(.897,43,41,0)]
         from human_cloth import clasp, collar, panels
         self.trunk(self.body,frame,self.base)
-        self.trunk(self.body,[(.755,52,50,0),(.832,69,64,0),(.88,56,52,0),
+        self.trunk(self.body,[(.755,52,50,0),(.83,75,75,-2),(.88,61,60,-2),
                               (.922,49,46,0),(.986,43,43,0),
                               (1.035,45,46,0),(1.075,45,45,0)],self.skin)
         hem = min(.060,self.design["hem"]+.076)

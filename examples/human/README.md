@@ -1,8 +1,14 @@
 # Twin Moons · Layered edition
 
-[Watch the duel](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4) · [Blender](duel.blend) · [Animated GLB](duel.glb) · [Tuyết Lan](fighter-a.glb) · [Hồng Liên](fighter-b.glb)
+[Portrait pair](duelists.webp) · [Watch the duel](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4) · [Blender](duel.blend) · [Animated GLB](duel.glb) · [Tuyết Lan](fighter-a.glb) · [Hồng Liên](fighter-b.glb)
 
 ![Portraits, sword grip at frame 17 and casting hand at frame 130](details.webp)
+
+## Eyes in motion
+
+![The eyes lead a head turn, followed by a staggered blink and a return to center.](gaze.webp)
+
+Each eye is an independently weighted globe. In Pose Mode, select `Eye.L` or `Eye.R`. Rotate around local Z to look sideways or local X to look up and down. In the film the two gaze directions come from the opponent's position. The studio shot above stages a slower glance to make the motion easy to see.
 
 ## From the drawing to a close-up
 
@@ -10,7 +16,7 @@ The original full-length [Tuyết Lan](../twin-moons/tuyet-lan.png) and [Hồng 
 
 ![Tuyết Lan in the previous edition on the left and the updated edition on the right](before-after.webp)
 
-The earlier version is on the left. The right shows the new facial proportions, tapered hair, folded collar and studio lighting. Both images are renders of the 3D model. Lids, brows and jaw have bones. The irises are painted onto the surface, so changing gaze independently requires additional modeling.
+The earlier version is on the left. The right shows the articulated eyes, longer hair, adjusted facial proportions and updated studio lighting. Both images are renders of the 3D model. The iris color is estimated from the portrait. The new geometry includes a lash line, an inner rim and separate eye surfaces. For an independently reconstructed head, see the [optional multi-view workflow](../../skills/generate3danimation/references/face-workflow.md).
 
 ## Inside the models
 
@@ -28,7 +34,7 @@ Each row shows the same underlying meshes as the costume is assembled. The first
 
 Open the Blender timeline at frames **1** and **108** for the two close-ups or **17**, **32** and **82** for sword contact. The animated GLB carries both characters and the synchronized motion. The courtyard, camera, particles and magical effects stay in Blender. The individual GLBs keep each skeleton ready to pose.
 
-These are high-detail meshes for close-ups, around 153k and 159k source vertices respectively. Budget for seams and material splits on export. For a crowd or mobile game, create lower-detail meshes and bake the small ornaments. The two models share a portrait sheet. Use individual portrait files if separate exports must only contain one character’s artwork.
+These are high-detail meshes for close-ups, around 175k and 181k source vertices respectively. Budget for seams and material splits on export. For a crowd or mobile game, create lower-detail meshes and bake the small ornaments. The two models share a portrait sheet. Use individual portrait files if separate exports must only contain one character’s artwork.
 
 ## Rebuild
 
@@ -42,6 +48,13 @@ To render the layer studies and finger close-ups separately, use a background Bl
 
 ```sh
 blender -b --factory-startup --disable-autoexec outputs/layered/duel.blend -P examples/human/studio.py -- outputs/studies
+```
+
+To render the separate gaze study, run the following from the same directory.
+
+```sh
+blender -b --factory-startup --disable-autoexec outputs/layered/duel.blend -P examples/human/studio.py -- outputs/gaze --gaze
+ffmpeg -framerate 16 -start_number 0 -i outputs/gaze/gaze-%03d.png -vf scale=1080:-2 -c:v libwebp_anim -quality 82 -loop 0 outputs/gaze.webp
 ```
 
 [Design choices](design.json) · [Supported fields and limits](../../skills/generate3danimation/references/humans.md) · [Parts and timing](duel.json) · [MIT license](../../LICENSE)

@@ -8,8 +8,8 @@
     "Thirteen swords": 108
   },
   "fighters": {
-    "Fighter.A": 60,
-    "Fighter.B": 60
+    "Fighter.A": 62,
+    "Fighter.B": 62
   },
   "clashes": [
     17,
@@ -32,6 +32,8 @@
         "Fighter.A Belt",
         "Fighter.A Body",
         "Fighter.A Portrait",
+        "Fighter.A Globe.L",
+        "Fighter.A Globe.R",
         "Fighter.A Hair",
         "Fighter.A Crown",
         "Fighter.A Earrings",
@@ -40,7 +42,7 @@
       ],
       "design": {
         "hair": "bun",
-        "hair_color": "#c3bfce",
+        "hair_color": "#c1c7eb",
         "gem": "#3461a3",
         "crown": "lotus",
         "earrings": true,
@@ -49,23 +51,29 @@
         "hem": -0.07,
         "build": 0.97,
         "gloves": true,
-        "jaw": 1.049,
-        "bridge": 1.043,
+        "jaw": 1.008,
+        "bridge": 0.935,
+        "eye_rig": true,
+        "drape": "cascade",
+        "chin": 0.982,
+        "cheeks": 1.016,
+        "smile": 0.042,
+        "tilt": -0.018,
         "portrait": {
           "image": "portraits.png",
           "eyes": [
-            305,
-            612,
-            395
+            307,
+            609,
+            393
           ],
-          "nose": 612,
-          "lips": 718,
-          "chin": 878
+          "nose": 615,
+          "lips": 714,
+          "chin": 882
         }
       },
       "depth": 1.0,
       "human": true,
-      "vertices": 152682,
+      "vertices": 175198,
       "fighter": "Fighter.A",
       "rig": "biped",
       "model": "fighter-a.glb",
@@ -87,6 +95,8 @@
         "Fighter.B Belt",
         "Fighter.B Body",
         "Fighter.B Portrait",
+        "Fighter.B Globe.L",
+        "Fighter.B Globe.R",
         "Fighter.B Hair",
         "Fighter.B Crown",
         "Fighter.B Earrings",
@@ -95,7 +105,7 @@
       ],
       "design": {
         "hair": "bun",
-        "hair_color": "#2d1b24",
+        "hair_color": "#2c1826",
         "gem": "#b71d2c",
         "crown": "phoenix",
         "earrings": true,
@@ -104,23 +114,29 @@
         "hem": -0.04,
         "build": 0.94,
         "gloves": true,
-        "jaw": 0.958,
-        "bridge": 0.93,
+        "jaw": 0.947,
+        "bridge": 1.055,
+        "eye_rig": true,
+        "drape": "ponytail",
+        "chin": 1.037,
+        "cheeks": 0.975,
+        "smile": 0.014,
+        "tilt": 0.042,
         "portrait": {
           "image": "portraits.png",
           "eyes": [
-            1188,
-            1495,
-            395
+            1190,
+            1490,
+            393
           ],
-          "nose": 612,
-          "lips": 718,
-          "chin": 878
+          "nose": 615,
+          "lips": 714,
+          "chin": 882
         }
       },
       "depth": 1.0,
       "human": true,
-      "vertices": 158768,
+      "vertices": 181147,
       "fighter": "Fighter.B",
       "rig": "biped",
       "model": "fighter-b.glb",

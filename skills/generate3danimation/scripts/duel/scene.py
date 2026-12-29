@@ -64,11 +64,11 @@ def camera(scene, sources):
                 gaze = rig.matrix_world @ eyes[0].lerp(eyes[1],.5)
                 seconds = (f-1)/8 if close else (f-108)/11
                 mix = 1-seconds*seconds*(3-2*seconds)
-                x += mix*(gaze.x-.115-x)
-                z += mix*(gaze.z-.059-z)
+                x += mix*(gaze.x-.085-x)
+                z += mix*(gaze.z-.033-z)
                 h += mix*(gaze.z-.02-h)
-                yaw += mix*((-51 if close else -46)-yaw)
-                dist += mix*((1.52 if close else 1.66)-dist)
+                yaw += mix*((-57 if close else -39)-yaw)
+                dist += mix*((1.24 if close else 1.36)-dist)
             if 118<=f<=133:
                 x -= .28*exp(-((f-129)/6)**2)
             data.dof.aperture_fstop = 2.35 - .53*mix
@@ -155,10 +155,19 @@ def make(job, dest):
         if obj.type == "MESH" and obj.find_armature() in fighters:
             obj.parent = obj.find_armature()
     tracks = [{}, {}]
+    last_gaze = [None, None]
     for f in range(1, 181):
         scene.frame_set(f)
         for i, fighter in enumerate(fighters):
             tracks[i][f] = pose(fighter, f, 1-2*i)
+        if job.get("human"):
+            from human_eyes import follow
+            bpy.context.view_layer.update()
+            for i, fighter in enumerate(fighters):
+                rival = fighters[1-i]
+                target = rival.matrix_world @ rival.pose.bones["Head"].head
+                target.z += .09
+                last_gaze[i] = follow(fighter, target, f, last_gaze[i])
     # Re-evaluate the keyed rig throughout each sword lock. Check that the
     # contact point lies on both actual blades, not just within their reach.
     for start, end, hit in HITS:

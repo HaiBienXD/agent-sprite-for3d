@@ -8,7 +8,9 @@
 
 **[Xem trận đấu mới ở 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)** · [Cảnh Blender](../examples/human/duel.blend) · [GLB đấu đôi](../examples/human/duel.glb) · [Tuyết Lan](../examples/human/fighter-a.glb) · [Hồng Liên](../examples/human/fighter-b.glb)
 
-![Tuyết Lan, Hồng Liên và các ngón tay khi nắm kiếm, kết ấn](../examples/human/details.webp)
+![Tuyết Lan và Hồng Liên chuyển ánh nhìn, chớp mắt](../examples/human/gaze.webp)
+
+[Chân dung và thế tay cận cảnh](../examples/human/details.webp) · [Ghép đầu 3D từ năm góc ảnh](../skills/generate3danimation/references/face-workflow.md)
 
 Tuyết Lan đeo giáp cánh sen, Hồng Liên đeo giáp cánh phượng. Phần giáp gắn với cánh tay, cổ áo gấp nếp theo thân. Mở cảnh Blender ở khung **1** và **108** để xem hai thế kết ấn, hoặc khung **17** để xem lúc hai lưỡi kiếm chạm nhau.
 
@@ -18,7 +20,7 @@ Gửi cho trợ lý hai ảnh toàn thân chính diện, mặt rõ, tay và châ
 
 > Dùng $generate3danimation đọc từng ảnh, viết design.json theo trang phục và kiểu tóc, rồi dựng hai nhân vật bằng --human. Tách tóc, quần áo và phụ kiện. Dựng dáng người trước, chỉnh hàm và sống mũi theo từng gương mặt rồi mới thêm tóc, cổ áo và giáp. Cho ngón tay ôm chuôi kiếm. Cho hai người đấu kiếm tu tiên rồi xuất Blender, GLB và video.
 
-Mỗi kiếm tu có **13 đối tượng lưới và 60 xương**, gồm 30 xương ngón tay và 7 xương điều khiển hàm, mí mắt, chân mày. Trong Outliner, tìm `Fighter.B` rồi thử ẩn `Hair`, `Crown` hoặc `Tunic`. Ở khung 17, tay phải nắm kiếm. Đến khung 60 bàn tay mở ra. Ở khung 130, tay trái kết ấn.
+Mỗi kiếm tu có **15 phần lưới và 62 xương**, gồm 30 xương ngón tay và 9 xương điều khiển hàm, nhãn cầu, mí mắt và chân mày. Trong Outliner, tìm `Fighter.B` rồi thử ẩn `Hair`, `Crown` hoặc `Tunic`. Ở khung 17, tay phải nắm kiếm. Đến khung 60 bàn tay mở ra. Ở khung 130, tay trái kết ấn.
 
 ```sh
 python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --human --design examples/human/design.json --silk --output-dir outputs/kiem-tu
@@ -26,7 +28,9 @@ python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tu
 
 Thêm `--video` để render phim. Có thể bỏ [tệp thiết kế](../examples/human/design.json) để công cụ tự ước lượng. Nếu chỉ có một người, dùng `image nhan-vat.png --human --output-dir outputs/nhan-vat` với skill hoạt ảnh để giữ 53 xương hoặc với skill dựng model để lấy các lưới tĩnh. [Hướng dẫn viết thiết kế](../skills/generate3danimation/references/humans.md) liệt kê các kiểu tóc, phụ kiện và tỷ lệ hỗ trợ.
 
-Mỗi nhân vật có thể bắt đầu từ một ảnh toàn thân. Bản demo dùng thêm [ảnh chân dung](../examples/human/portraits.png) tạo từ hai tranh gốc để giữ nét khi quay gần. Đặt mốc mắt, mũi, môi và cằm trong `design.json` để khớp màu lên khối mặt 3D. Tròng mắt nằm trên bề mặt, chưa có xương đảo mắt độc lập. [So sánh bản cũ bên trái và bản mới bên phải](../examples/human/before-after.webp).
+Mỗi nhân vật có thể bắt đầu từ một ảnh toàn thân. Bản demo dùng thêm [ảnh chân dung](../examples/human/portraits.png) tạo từ hai tranh gốc để giữ nét khi quay gần. Đặt mốc mắt, mũi, môi và cằm trong `design.json` để khớp màu lên khối mặt 3D. Bật `"eye_rig": true` để dựng hai nhãn cầu riêng với xương `Eye.L` và `Eye.R`. Mỗi nhân vật sẽ nhìn theo đối thủ trong cảnh đấu. Khi dùng `--silk`, tóc dài xõa (`cascade`) hoặc đuôi ngựa (`ponytail`) cũng chuyển động theo xương. [So sánh bản cũ bên trái và bản mới bên phải](../examples/human/before-after.webp).
+
+Nếu bạn có đầu dựng từ `face_workflow`, dùng `"face": {"work":"head-a"}` trong tệp thiết kế. Có thể nạp thêm màu da, mống mắt và các hình dạng biểu cảm OpenXR. [Hướng dẫn dựng mặt từ năm góc](../skills/generate3danimation/references/face-workflow.md) mô tả cách chuẩn bị dữ liệu và đặt tệp. Phần mềm dựng mặt và trọng số GNM cần cài riêng. Bản demo dùng ảnh chân dung.
 
 Ảnh cung cấp mốc cơ thể, màu và họa tiết. Kiểu tóc phía sau, độ sâu khuôn mặt và ngón tay bị khuất được suy ra. Mẫu áo cơ bản có thể cần chỉnh lại khi ảnh có áo choàng dài, vũ khí che người hoặc trang phục bất đối xứng.
 

@@ -188,6 +188,14 @@ def _earrings(m):
         m.sweep(EDGE, hoop, loop=True, sides=6)
         m.stone(GEM, x,-.87,-1.75, .147,.39,.13, pendant=True)
         m.stone(GOLD, x,-.87,-2.24, .052,.075,.054)
+        # Faceted drops on a pair of fine, unequal gold chains.
+        for row in (0,1):
+            u = x+s*(.082+.125*row)
+            h = -2.78+.265*row
+            m.sweep(GOLD,[(Vector((x,-.87,-2.2)),.013,.013),
+                          (Vector((u,-.936,h)),.010,.010)], sides=6)
+            m.stone(EDGE, u,-.936,h,.052,.061,.051)
+            m.stone(GEM, u,-.936,h-.153,.062,.161,.055,pendant=True)
 
 
 def build(rig, fit, gem, crown, earrings):

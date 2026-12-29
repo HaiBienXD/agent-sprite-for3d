@@ -33,6 +33,49 @@ def standing_pose(sc,rig):
     return stand
 
 
+def glance(rigs, parts, render, sc):
+    """Stage both faces at the same scale in a single fixed-camera take."""
+    sc.cycles.samples = 16
+    if sc.cycles.device == "GPU":
+        sc.cycles.denoiser = "OPTIX"
+    sc.render.image_settings.compression = 12
+    origins = []
+    for i,rig in enumerate(rigs):
+        rig.animation_data_clear()
+        for bone in rig.pose.bones:
+            bone.matrix_basis = Matrix.Identity(4)
+        for key,obj in parts[rig].items():
+            if key in ("Portrait","Globe.L","Globe.R","Hair","Earrings","Crown"):
+                obj.hide_render=False
+        left,right = (rig.data.bones["Eye"+side].head_local for side in (".L",".R"))
+        center = (left+right)*.5
+        sign = 1-2*i
+        goal = Vector((-.124*sign,0,1.64))
+        origins.append((rig,center,goal,sign))
+
+    def ease(f,start,stop):
+        t = min(1.,max(0.,(f-start)/(stop-start)))
+        return t*t*(3-2*t)
+
+    for frame in range(54):
+        for rig,center,goal,sign in origins:
+            f = frame-(2 if sign<0 else 0)
+            gaze = ease(f,3,6) - 1.65*ease(f,21,25) + .65*ease(f,38,42)
+            turn = ease(f,6,14) - 1.44*ease(f,25,33) + .44*ease(f,41,51)
+            blink = ease(f,20,22)-ease(f,22,25)
+            rig.matrix_world = (Matrix.Translation(goal) @ Matrix.Rotation(sign*(.063+.082*turn),4,"Z")
+                                @ Matrix.Translation(-center))
+            for side in (".L",".R"):
+                eye = rig.pose.bones["Eye"+side]
+                eye.rotation_mode = "XYZ"
+                eye.rotation_euler = (.046*gaze,0,sign*(.23*gaze-.065*turn))
+                for name,delta in (("UpperLid",-.161*blink),("LowerLid",.067*blink),
+                                   ("Brow",.031*gaze)):
+                    rig.pose.bones[name+side].location.y = delta*rig["eye_unit"]
+        bpy.context.view_layer.update()
+        render("gaze-%03d"%frame,1280,320,.496,Vector((0,0,1.638)),(0,-1,.017))
+
+
 def studio():
     if not bpy.app.background:
         raise RuntimeError("Use a background Blender process for studio renders")
@@ -79,9 +122,9 @@ def studio():
         a.data.size=size
         a.data.color=color
         a.rotation_euler=(Vector((0,0,1.3))-a.location).to_track_quat("-Z","Y").to_euler()
-    light((1.6,-3.7,3.6),340,(1,.87,.77),2.7)
-    light((-2.5,-2.1,1.7),88,(.52,.74,1),2.4)
-    light((-.95,.97,2.7),139,(1,.68,.4),1.9)
+    light((1.8,-3.2,3.4),295,(1,.843,.773),2.9)
+    light((-2.5,-2.1,1.7),70,(.52,.74,1),2.4)
+    light((-.95,.97,2.7),119,(1,.66,.4),1.45)
     light((1.5,1.1,1.1),85,(.26,.56,1),1.6)
     def render(name,width,height,span,goal,view):
         sc.render.resolution_x,sc.render.resolution_y=width,height
@@ -90,8 +133,10 @@ def studio():
         cam.rotation_euler=(goal-cam.location).to_track_quat("-Z","Y").to_euler()
         sc.render.filepath=str(out/(name+".png"))
         bpy.ops.render.render(write_still=True)
+    if "--gaze" in sys.argv:
+        return glance(rigs,parts,render,sc)
     # Each study links to the same surfaces. The final one uses a posed armature.
-    levels = [("Body","Portrait"), ("Hair","Trousers","Boots"), ("Tunic","Bracers"),
+    levels = [("Body","Portrait","Globe.L","Globe.R"), ("Hair","Trousers","Boots"), ("Tunic","Bracers"),
               ("Belt","Armor","Crown","Earrings")]
     for label,rig in zip(("tuyet-lan","hong-lien"),rigs):
         stand = standing_pose(sc,rig)
@@ -121,7 +166,7 @@ def studio():
             close.append(obj)
         eye=rig.data.bones["UpperLid.R"].head_local.z
         render(label+"-portrait",760,920,.54,Vector((0,-.012,eye+.026)),
-               ((-.42 if label=="tuyet-lan" else .49),-1,.043))
+               ((-.32 if label=="tuyet-lan" else .32),-1,.072))
         for obj in close:
             obj.hide_render=True
     # Sample fingers and hilt directly from the animated armatures.
