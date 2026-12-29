@@ -87,7 +87,9 @@ def model(job):
                     for modifier in list(part.modifiers):
                         if modifier.type == "ARMATURE" and modifier.object == rig:
                             part.modifiers.remove(modifier)
-                    part.vertex_groups.clear()
+                    for group in list(part.vertex_groups):
+                        if not group.name.startswith("Select "):
+                            part.vertex_groups.remove(group)
             armature = rig.data
             bpy.data.objects.remove(rig, do_unlink=True)
             if not armature.users:

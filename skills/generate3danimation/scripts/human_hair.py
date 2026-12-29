@@ -408,12 +408,15 @@ def _weights(hair, xyz, rig, fixed, eye):
             group.add(ids.tolist(),float(level)/64,"REPLACE")
 
 
-def build(rig, fit, color, style, drape=None, animate=False):
+def build(rig, fit, color, style, drape=None, animate=False, groom=None):
     """Fit a closed coiffure, optionally skinning the lengths to a silk rig."""
     if style not in ("bun","loose","short"):
         raise ValueError("Hair style must be bun, loose or short")
     if drape not in (None,"cascade","ponytail") or (drape and style!="bun"):
         raise ValueError("Use cascade or ponytail with bun hair")
+    if groom is not None:
+        from human_groom import build as brush
+        return brush(rig, fit, color, style, drape, animate, groom)
     cx, eye, r = fit[:3]
     locks = _Locks()
     locks.scalp()

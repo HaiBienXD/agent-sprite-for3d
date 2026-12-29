@@ -253,7 +253,7 @@ def pose(rig, f, sign):
         if "Robe"+side in bones:
             turn("Robe"+side, 28 + wind*.78 + 9*direction, 0, direction*(12 + 6*sin(f*.21)))
             turn("RobeTip"+side, -18 + 13*sin(f*.23+direction))
-    if "Hair" in bones:
+    if "Hair" in bones and not rig.get("groom_motion"):
         turn("Hair", 17+wind*.89, 0, 13*sin(f*.19))
         turn("HairTip", -16+16*sin(f*.21), 0, 6*cos(f*.2))
     if human:

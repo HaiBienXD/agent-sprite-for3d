@@ -8,8 +8,8 @@
     "Thirteen swords": 108
   },
   "fighters": {
-    "Fighter.A": 62,
-    "Fighter.B": 62
+    "Fighter.A": 66,
+    "Fighter.B": 66
   },
   "clashes": [
     17,
@@ -40,7 +40,7 @@
       ],
       "design": {
         "hair": "bun",
-        "hair_color": "#c1c7eb",
+        "hair_color": "#d3d2e5",
         "gem": "#3461a3",
         "crown": "lotus",
         "earrings": true,
@@ -52,6 +52,14 @@
           "lean": 0.5,
           "waist": 0.98,
           "hips": 1.015
+        },
+        "groom": {
+          "part": -0.047,
+          "volume": 1.04,
+          "length": 0.98,
+          "wave": 0.93,
+          "seed": 174,
+          "strands": 32
         },
         "belt": true,
         "hem": -0.07,
@@ -82,7 +90,7 @@
       },
       "depth": 1.0,
       "human": true,
-      "vertices": 163078,
+      "vertices": 194866,
       "fighter": "Fighter.A",
       "rig": "biped",
       "model": "fighter-a.glb",
@@ -112,7 +120,7 @@
       ],
       "design": {
         "hair": "bun",
-        "hair_color": "#2c1826",
+        "hair_color": "#281d26",
         "gem": "#b71d2c",
         "crown": "phoenix",
         "earrings": true,
@@ -124,6 +132,14 @@
           "lean": 0.39,
           "waist": 0.96,
           "hips": 1.025
+        },
+        "groom": {
+          "part": 0.115,
+          "volume": 0.96,
+          "length": 1.045,
+          "wave": 1.18,
+          "seed": 291,
+          "strands": 32
         },
         "belt": true,
         "hem": -0.04,
@@ -154,7 +170,7 @@
       },
       "depth": 1.0,
       "human": true,
-      "vertices": 169379,
+      "vertices": 206185,
       "fighter": "Fighter.B",
       "rig": "biped",
       "model": "fighter-b.glb",

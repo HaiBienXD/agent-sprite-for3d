@@ -14,6 +14,7 @@ sys.path.insert(0, str(MODEL))
 import cultivator
 from . import arena, spirits
 from .choreography import between, pose, HITS
+from .hair_motion import FollowThrough
 
 
 def camera(scene, sources):
@@ -156,10 +157,16 @@ def make(job, dest):
             obj.parent = obj.find_armature()
     tracks = [{}, {}]
     last_gaze = [None, None]
+    hair = [FollowThrough(rig, scene.render.fps / scene.render.fps_base)
+            for rig in fighters if rig.get("groom_motion") and "Hair" in rig.pose.bones]
     for f in range(1, 181):
         scene.frame_set(f)
         for i, fighter in enumerate(fighters):
             tracks[i][f] = pose(fighter, f, 1-2*i)
+        # Sword locks may move the entire character. Sample the corrected
+        # head path once, before the separate camera and contact passes.
+        for follower in hair:
+            follower.step(f)
         if job.get("human"):
             from human_eyes import follow
             bpy.context.view_layer.update()

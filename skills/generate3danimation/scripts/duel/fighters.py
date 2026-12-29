@@ -152,6 +152,9 @@ def fit(path, style, depth, silk, index, dest, *, human=False, design=None):
         if human:
             for obj in parts:
                 obj.name = obj.data.name = name + " " + obj.name
+                for child in obj.children:
+                    if child.type == "CURVES":
+                        child.name = child.data.name = name + " Strands"
             info.update(parts=[obj.name for obj in parts],
                         vertices=sum(len(obj.data.vertices) for obj in parts))
         filename = "fighter-" + tag.lower() + ".glb"

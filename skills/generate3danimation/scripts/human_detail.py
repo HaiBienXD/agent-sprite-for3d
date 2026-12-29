@@ -29,7 +29,7 @@ def _design(ref, fit, options):
               "hair_color": "".join(f"{round(c*255):02x}" for c in hair),
               "gem": "bc203e" if warm else "479df8",
               "crown": "none", "earrings": False, "armor": False,
-              "brocade": False, "anatomy": None,
+              "brocade": False, "anatomy": None, "groom": None,
               "belt": True, "hem": -.05, "build": 1.0, "gloves": False,
               "jaw": 1., "bridge": 1., "eye_rig": False, "drape": None,
               "chin": 1., "cheeks": 1., "smile": 0., "tilt": 0.}
@@ -46,6 +46,11 @@ def _design(ref, fit, options):
         raise ValueError("Use cascade or ponytail with the bun hairstyle")
     if design["crown"] != "none" and design["hair"] != "bun":
         raise ValueError("These crown mounts require the bun hairstyle")
+    if design["groom"] is not None:
+        from human_groom import controls
+        if design["hair"] == "none":
+            raise ValueError("Select short, bun or loose hair to use a groom")
+        design["groom"] = controls(design["groom"])
     if design["anatomy"] is not None:
         from human_figure import controls
         design["anatomy"] = controls(design["anatomy"])
@@ -96,7 +101,7 @@ def make(path, depth, reference="reference", design=None, animate_hair=False):
         human_face.build(ref,rig,fit)
     if design["hair"] != "none":
         human_hair.build(rig,fit,palette["hair_color"],design["hair"],
-                         drape=design["drape"], animate=animate_hair)
+                         drape=design["drape"], animate=animate_hair, groom=design["groom"])
     human_jewelry.build(rig,fit,tuple(palette["gem"]),design["crown"],design["earrings"])
     bpy.context.view_layer.update()
     layers = [o for o in bpy.context.scene.objects if o.type=="MESH" and o.find_armature()==rig]

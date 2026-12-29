@@ -14,6 +14,8 @@ Use the actual reference to choose proportions and parts. A front-facing human t
 {
   "hair": "bun",
   "hair_color": "#ece6f6",
+  "drape": "cascade",
+  "groom": {"part": -0.05, "volume": 1.04, "length": 0.98, "wave": 0.93, "seed": 174, "strands": 20},
   "crown": "lotus",
   "gem": "#2a99ed",
   "earrings": true,
@@ -29,7 +31,8 @@ Use the actual reference to choose proportions and parts. A front-facing human t
 | Field | What to choose |
 | --- | --- |
 | `hair` | `short`, `loose`, `bun` or `none`. Automatic fitting guesses short or bun. |
-| `drape` | Optional `cascade` or `ponytail` with `hair` set to `bun`. In a duel with `--silk`, the roots stay on Head and the lengths blend into Hair and HairTip. |
+| `drape` | Optional `cascade` or `ponytail` with `hair` set to `bun`. |
+| `groom` | Optional object. Use `{}` for a detailed groom on short, loose or bun hair. Omit for the original hairstyle. |
 | `eye_rig` | Boolean. Enable for individually poseable globes and a modeled lash line. |
 | `chin`, `cheeks` | Lower face length multiplier from 0.87 to 1.13 and cheek width from 0.92 to 1.08. Both default to 1. |
 | `smile`, `tilt` | Lip corner lift from −0.10 to 0.14 and outer eye lift from −0.06 to 0.06, in half eye spacings. Tilt requires `eye_rig`. Both default to 0. |
@@ -57,6 +60,23 @@ The [unitard asset](../assets/figure/README.md) supplies continuous shoulder, ar
 These values describe the intended silhouette. The underlying proportions and rear surfaces are estimates from a single view. Preserve the original calibration of a fitted head. In rest position, hide the tunic, trousers, bracers and boots and look at the shoulder slope, elbow, hips and knee. Restore the separate layers to adjust their clearance. Keep the entire skill directory when installing, including `assets/figure`.
 
 Use `brocade` for the court costume. It takes colors from the supplied image and uses the chosen crown motif or gem color to select cloud or flame embroidery. It does not trace arbitrary logos or clothing patterns.
+
+## Fit the hair
+
+Preserve the approved head and body. Match the part and hairline first, then the volume around the temples, the knot and the fall of the longer locks. Choose `hair_color` from the midtones. Check the profile for clearance around the ears, earrings and collar. A single frontal view leaves the back of the hairstyle open to interpretation.
+
+| Inside `groom` | Range | Default | Adjustment |
+| --- | --- | --- | --- |
+| `part` | −0.45–0.45 | 0 | Offset the part along the character's local X axis. |
+| `volume` | 0.8–1.2 | 1 | Adjust scalp lift and lock thickness. |
+| `length` | 0.6–1.25 | 1 | Scale the fall of long locks below the head. |
+| `wave` | 0.1–1.55 | 1 | Adjust bends in the loose lengths and temple curls. |
+| `seed` | Integer 0–65535 | 17 | Keep fixed to repeat the same fine variation. |
+| `strands` | Integer 0–48 | 20 | Tapered Blender curves per guide column on combed surfaces. Set to 0 to disable the curves. |
+
+In the rigged Blender file, select **Hair** and use the `Select Roots`, `Select Forelocks`, `Select Knot` and `Select Lengths` vertex groups available for that style. On Blender 4.0+, expand **Hair** and select its **Strands** child. The **Individual strands** Geometry Nodes modifier reads the mesh after skinning and generates tapered curves for Cycles. Set **Strands per guide** and **Radius** here. A viewport preview draws up to two curves per guide for posing. Render to see the full density. Move the underlying vertices while keeping the guide topology intact. The generator and the game export use the same skinned locks. Older Blender builds and GLB retain the mesh locks, fine mesh wisps, pigment texture and normal map.
+
+For a duel with a detailed groom, use `--silk` with loose hair or a bun with a drape. The roots follow `Head`. Six hair bones control the center, left and right lengths in pairs, `Hair` and `HairTip` with the corresponding `.L` and `.R` suffixes. The [motion solver](../scripts/duel/hair_motion.py) bakes head movement and turns into independently delayed bends. Adjust the keys where long locks meet a raised shoulder or weapon.
 
 ## Optional face detail for close shots
 
@@ -95,7 +115,7 @@ python "<skill-dir>/scripts/forge3d.py" image "hero.png" --human --design "desig
 python "<skill-dir>/scripts/forge3d.py" duel "a.png" "b.png" --human --design "pair.json" --silk --output-dir "duel-v1"
 ```
 
-The solo rig has 53 bones. It includes a jaw, paired lids and brows, and three bones on every digit. Idle and Wave include blinks. Each duelist has 54 bones with the sword, or 60 with the extra cloth and ribbon controls from `--silk`. The scalp follows the head. Ribbon bones animate the streamers and optional flowing lengths. Both articulated-eye routes add two bones, giving 55 in a solo or 62 in a duel with streamers. Small lid and jaw movements use skeletal weights. Speech and cloth simulation require further authoring.
+The solo rig has 53 bones. It includes a jaw, paired lids and brows, and three bones on every digit. Idle and Wave include blinks. Each duelist has 54 bones with the sword, or 60 with the extra cloth and ribbon controls from `--silk`. Both articulated-eye routes add two bones. Detailed long hair in a silk duel adds four side controls to the two existing hair bones, bringing the total to 66 with articulated eyes. Speech and cloth simulation require further authoring.
 
 For a static model with no skeleton use the sibling model skill with the same single-character design. To keep independent poseable characters from a duel use its two fighter GLBs. For one poseable character use the animation skill and open the armature in rest position.
 

@@ -198,6 +198,22 @@ def figure(scene, actor, parts, view, x, y, yaw, size):
         scene.collection.objects.link(obj)
         obj.hide_render = False
         visible[key] = obj
+    # Each duplicate needs its own source in the posed character's space.
+    for child in parts["Hair"].children:
+        if child.type != "CURVES":
+            continue
+        fibers = child.copy()
+        fibers.parent = visible["Hair"]
+        mod = fibers.modifiers["Individual strands"]
+        mod.node_group = mod.node_group.copy()
+        guide = next(n for n in mod.node_group.nodes if n.type == "OBJECT_INFO")
+        guide.inputs["Object"].default_value = fibers.parent
+        # These full-body shots need fewer strands than the portraits.
+        density = mod.node_group.interface.items_tree["Strands per guide"].identifier
+        mod[density] = min(mod[density], 6)
+        scene.collection.objects.link(fibers)
+        fibers.hide_render = False
+        visible["Strands"] = fibers
     bpy.context.view_layer.update()
     if view == "hero":
         on_hip(rig)
@@ -276,6 +292,10 @@ def workshop(scene, out, actors, pieces):
                 continue
             layer = base if key in ("Body", "Portrait") else hair if key == "Hair" else costume
             move(obj, layer)
+            for child in obj.children:
+                if child.type == "CURVES":
+                    move(child, layer)
+                    child.hide_select = False
             obj.parent = rig
             obj.matrix_parent_inverse = Matrix.Identity(4)
             obj.matrix_basis = Matrix.Identity(4)
@@ -321,6 +341,7 @@ def main():
     pieces = [{o.name.split()[-1]: o for o in scene.objects
                if o.type == "MESH" and o.find_armature() == rig} for rig in actors]
     source = set(actors).union(*(parts.values() for parts in pieces))
+    source.update(c for parts in pieces for c in parts["Hair"].children if c.type == "CURVES")
     for obj in list(scene.objects):
         if obj in source:
             obj.hide_render = True

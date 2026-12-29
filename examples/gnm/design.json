@@ -1,7 +1,7 @@
 [
   {
     "hair": "bun",
-    "hair_color": "#c1c7eb",
+    "hair_color": "#d3d2e5",
     "crown": "lotus",
     "gem": "#3461a3",
     "earrings": true,
@@ -31,11 +31,19 @@
       "waist": 0.98,
       "hips": 1.015
     },
-    "brocade": true
+    "brocade": true,
+    "groom": {
+      "part": -0.047,
+      "volume": 1.04,
+      "length": 0.98,
+      "wave": 0.93,
+      "seed": 174,
+      "strands": 32
+    }
   },
   {
     "hair": "bun",
-    "hair_color": "#2c1826",
+    "hair_color": "#281d26",
     "crown": "phoenix",
     "gem": "#b71d2c",
     "earrings": true,
@@ -65,6 +73,14 @@
       "waist": 0.96,
       "hips": 1.025
     },
-    "brocade": true
+    "brocade": true,
+    "groom": {
+      "part": 0.115,
+      "volume": 0.96,
+      "length": 1.045,
+      "wave": 1.18,
+      "seed": 291,
+      "strands": 32
+    }
   }
 ]
