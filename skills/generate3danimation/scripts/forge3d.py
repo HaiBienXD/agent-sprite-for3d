@@ -116,6 +116,8 @@ def parse_args():
         cmd.add_argument("--design", type=Path, metavar="FILE.json",
                          help="Customize --human with a JSON " +
                               ("array of two objects in fighter order." if cmd is duel else "object."))
+    image.add_argument("--sword", action="store_true",
+                       help="Arm a --human character. Adds moving hair and cloth, Guard, Run and Combo.")
     bind = commands.add_parser("bind", help="Rig and animate an unbound model.")
     for cmd in (image, bind):
         cmd.add_argument("input", type=Path, help="Isolated picture." if cmd is image else "Unbound 3D model.")
@@ -153,6 +155,8 @@ def parse_args():
             if "free" in args.shape or getattr(args, "layout", None):
                 parser.error("--human requires a fitted biped and cannot use --shape free or --layout")
             args.shape = ("biped", "biped") if args.command == "duel" else "biped"
+        elif getattr(args, "sword", False):
+            parser.error("--sword requires --human")
         if args.command == "image" and args.layout and args.shape == "biped":
             parser.error("Use the fitted biped or a custom --layout, not both")
     if getattr(args, "loop", []) and set(args.loop) - set(args.action or []):

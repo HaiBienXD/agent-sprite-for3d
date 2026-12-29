@@ -139,6 +139,9 @@ def build(job, rig, defaults=None):
         else:
             spec = json.loads(Path(job["spec"]).read_text(encoding="utf-8-sig"))
         actions = create_actions(spec, rig)
+        if rig.get("flow"):
+            import human_flow
+            human_flow.bake(rig, actions)
         (out / "motion.json").write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8")
 
     clips = [clip_info(*item) for item in actions]
@@ -180,8 +183,20 @@ def generate(job):
     source = {"type": job["command"]}
     if job.get("human"):
         import human_detail
-        _, rig, spec, _, info, _ = human_detail.make(path, job["depth"], design=job.get("design"))
-        human_detail.gestures(rig, spec)
+        armed = bool(job.get("sword"))
+        body, rig, spec, bounds, info, grip = human_detail.make(
+            path, job["depth"], design=job.get("design"), animate_hair=armed, flow=armed)
+        if armed:
+            import swordplay
+            swordplay.equip(rig, body, bounds, grip, info["design"])
+            info["sword"] = True
+            spec = swordplay.moves(rig)
+        else:
+            human_detail.gestures(rig, spec)
+        for obj in meshes(rig):
+            # The layers have to travel along when someone moves the character.
+            if obj.parent is None:
+                obj.parent = rig
         source.update(info)
         source.update(human=True, rig="biped")
         return {**build(job, rig, spec), "source": source}

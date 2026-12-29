@@ -152,7 +152,7 @@ python "<skill-dir>/scripts/forge3d.py" image "hero.png" --human --design "desig
 python "<skill-dir>/scripts/forge3d.py" duel "a.png" "b.png" --human --design "pair.json" --silk --output-dir "duel-v1"
 ```
 
-The solo rig has 53 bones. It includes a jaw, paired lids and brows, and three bones on every digit. Idle and Wave include blinks. Each duelist has 54 bones with the sword, or 60 with the extra cloth and ribbon controls from `--silk`. Both articulated-eye routes add two bones. Detailed long hair in a silk duel adds four side controls to the two existing hair bones, bringing the total to 66 with articulated eyes. Speech and cloth simulation require further authoring.
+The solo rig has 53 bones. It includes a jaw, paired lids and brows, and three bones on every digit. Idle and Wave include blinks. Each duelist has 54 bones with the sword, or 60 with the extra cloth and ribbon controls from `--silk`. Both articulated-eye routes add two bones. Detailed long hair in a silk duel adds four side controls to the two existing hair bones, bringing the total to 66 with articulated eyes. A solo with `--sword` hangs the train from four links per leaf, `Robe`, `RobeMid`, `RobeLow` and `RobeTip`, the front of a tailored skirt from `Apron` and a `Flap` on each side, and shoulder plates from `Pauldron`. That makes 78 bones with every option. Speech and cloth simulation require further authoring.
 
 For a static model with no skeleton use the sibling model skill with the same single-character design. To keep independent poseable characters from a duel use its two fighter GLBs. For one poseable character use the animation skill and open the armature in rest position.
 

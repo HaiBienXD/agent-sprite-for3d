@@ -75,7 +75,7 @@ def _design(ref, fit, options):
     return design
 
 
-def make(path, depth, reference="reference", design=None, animate_hair=False):
+def make(path, depth, reference="reference", design=None, animate_hair=False, flow=False):
     ref = Reference(path,reference)
     fit = human_face.features(ref)
     options = dict(design or {})
@@ -94,7 +94,7 @@ def make(path, depth, reference="reference", design=None, animate_hair=False):
         palette[key] = human_face._linear(np.array(list(rgb))/255)
     rig,spec = ref.skeleton(fit)
     palette["neck_fit"] = bool(fitted and fitted.get("neck_fit"))
-    tailor = human_body.Tailor(rig,ref,fit,palette,depth, silk=animate_hair)
+    tailor = human_body.Tailor(rig,ref,fit,palette,depth, silk=animate_hair, flow=flow)
     body = tailor.finish()
     # Bare arms share the neck material. Separate hands keep their own.
     palm = tailor.skin if design["anatomy"] else human_surface.skin(

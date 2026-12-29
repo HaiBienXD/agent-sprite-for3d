@@ -22,6 +22,12 @@ python "<skill-dir>/scripts/forge3d.py" image "person.png" --human --design "des
 python "<skill-dir>/scripts/forge3d.py" duel "first.png" "second.png" --human --design "design.json" --output-dir "fight-v1" --video
 ```
 
+**One swordsman or swordswoman.** Add `--sword` to a human image for a fitted blade and the clips Idle, Walk, Guard, Run and Combo at 30 fps. Hair, train and front panels follow every clip. Read [solo sword moves](references/motion.md#solo-sword-moves) before changing a stance or adding an attack. The sibling `generate3dmodel` skill supplies the sword.
+
+```text
+python "<skill-dir>/scripts/forge3d.py" image "person.png" --human --sword --design "design.json" --output-dir "person-moves"
+```
+
 **Two character images and a fight request.** Use both actual references in attachment order and keep the two skills installed side by side. The first fighter starts on the left and the second on the right. Run the pair through one command so both rigs, weapons and impacts share a timeline. For creatures or simple sprites use the following variant.
 
 ```text

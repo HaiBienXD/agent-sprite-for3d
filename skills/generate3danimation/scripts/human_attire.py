@@ -9,9 +9,10 @@ from math import cos, pi, sin, tau
 import numpy as np
 from mathutils import Vector
 
-from human_body import _rounded, _weight
+from human_body import _chain, _rounded, _weight
 from human_brocade import _Patch, _Panel, _color, _silk, _threads, _hem_cloud, _hem_flame
 from human_cloth import _cloth, _silk as _lining
+from human_flow import APRON, TRAIN, flap_weights, train_weights
 from human_hands import _paint
 from human_motifs import RISING, SWEEP, cloud, flame
 from human_surface import floss, stitch, textile
@@ -269,9 +270,20 @@ def _panels(t, silk, facing, gold, straw, shade, pearl, fire):
                 p = Vector((x, y, t.hip.z+t.height*z))
                 if z > .21:
                     skin = _weight("Pelvis", "Chest", (z-.09)/.43 * min(1., (z-.21)/.088))
+                elif t.flow and not side:
+                    # One leaf hangs in front of both thighs. Swing it as a
+                    # whole, or the raised knee folds it down the middle.
+                    skin = _chain(("Pelvis", *APRON), (.036, .186), (.036, .080), .206-z)
                 else:
                     lift = min(.97, max(0., (.206-z)/.25))*min(1., 4*abs(sin(a)))
                     skin = _weight("Pelvis", "Thigh.L" if a>0 else "Thigh.R", lift)
+                    if t.flow:
+                        suffix = ".L" if a>0 else ".R"
+                        if t.attire["train"]:
+                            # The seat lies under the train and swings with it.
+                            skin = _chain(("Pelvis", *(n+suffix for n in TRAIN)), *train_weights(),
+                                          1-p.z/t.hip.z)
+                        skin = flap_weights(skin, suffix, abs(a), .206-z)
                 row.append((p, skin, (u, h)))
             grid.append(row)
         cloth = _panel(t.skirt, grid, side, silk, facing, gold)
@@ -313,7 +325,9 @@ def _train(t, facing, gold, straw, shade, pearl, fire):
                 y = (.091+.15*ease)*cos(a)+.016*ease
                 y += .072*h*(.6+v)+.031*h*sin(h*8+2*v)+pleat*spread*t.attire["folds"]
                 p = Vector((t.hip.x+side*x*t.scale, y*t.depth, z))
-                if t.silk:
+                if t.flow:
+                    weights = _chain(("Pelvis", *(n+suffix for n in TRAIN)), *train_weights(), 1-z/height)
+                elif t.silk:
                     if z > .875*height:
                         weights = _weight("Pelvis","Robe"+suffix,(1.11*height-z)/(.235*height))
                     else:

@@ -3,6 +3,7 @@ from math import cos, pi, sin, tau
 
 from mathutils import Vector
 
+from human_body import _weight
 from human_hands import _paint
 from human_surface import crystal
 
@@ -42,6 +43,10 @@ class _Guard:
         self.axis = (bone.tail_local-self.origin).normalized()
         self.axis.x *= self.sign
         self.weights = [(joint,1.)]
+        self.reach = tailor.rig.data.bones["Hand"+side].head_local-self.origin
+        self.supple = False
+        # Room behind and in front of a moving shoulder, where the sleeve gathers.
+        self.room = (1.085, 1.02) if tailor.flow else (1, 1)
         self.layer = tailor.armor
         self.scale = (.001*tailor.build*self.sign, .001*tailor.depth, .001*tailor.build)
         if not hasattr(tailor, "_pauldron_palette"):
@@ -58,7 +63,12 @@ class _Guard:
             row = []
             for p, at in ring:
                 offset = Vector([a*b for a, b in zip(p, self.scale)])
-                row.append((tuple(self.origin+offset), self.weights, at))
+                weights = self.weights
+                if self.supple:
+                    # Bend with the sleeve below, so its cloth stays covered.
+                    weights = _weight("Chest", weights[0][0],
+                                      (offset.dot(self.reach)/self.reach.length_squared+.19)/.2)
+                row.append((tuple(self.origin+offset), weights, at))
             rows.append(row)
         self.layer.shell(rows, mat)
 
@@ -81,7 +91,7 @@ class _Guard:
             angle = j*tau/48
             x,y = cos(angle),sin(angle)
             length = t+scallop*(.58*x+.42*max(0,x)**12)
-            points.append(self.axis*length + outer*(w*x)+Vector((0,depth*y,0)))
+            points.append(self.axis*length + outer*(w*x)+Vector((0,depth*y*self.room[y <= 0],0)))
         return points
 
     def rim(self, t, w, scallop, width, mat):
@@ -231,7 +241,12 @@ def pauldrons(tailor, side):
     red, _, blue = tailor.design["gem"]
     fire = crown == "phoenix" or (crown == "none" and red > blue)
     guard = _Guard(tailor, side, fire)
+    guard.supple = tailor.flow
     guard.cap()
+    if tailor.flow:
+        # The petals ride their own joint, the lames below stay on the arm.
+        guard.supple = False
+        guard.weights = [("Pauldron"+side, 1.)]
     if fire:
         guard.phoenix()
     else:

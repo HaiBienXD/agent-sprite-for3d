@@ -101,7 +101,7 @@ def _rounded(rows, steps=3):
 
 
 class Tailor:
-    def __init__(self, rig, ref, fit, design, depth, *, silk=False):
+    def __init__(self, rig, ref, fit, design, depth, *, silk=False, flow=False):
         self.rig, self.ref, self.fit, self.design = rig, ref, fit, design
         bones = rig.data.bones
         self.hip = bones["Pelvis"].head_local
@@ -132,6 +132,7 @@ class Tailor:
         self.cuffs = Layer("Bracers",rig)
         self.attire = design.get("attire")
         self.silk = silk
+        self.flow = flow
         self.lapels = Layer("Collar",rig)
         self.sleeves = Layer("Sleeves",rig)
         self.skirt = Layer("Skirt",rig)
