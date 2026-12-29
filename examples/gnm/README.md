@@ -38,7 +38,7 @@ python skills/generate3danimation/scripts/forge3d.py image examples/twin-moons/t
 
 ## Rebuild from the included fits
 
-From the repository root, use Python 3.10+ and Blender with glTF export. This scene was built with Blender 4.5.2. The [design](design.json) points to the compact fitted meshes, UVs, textures and expression deltas in this directory. This step runs offline without pretrained weights. The duel, wardrobe and fitting room files on this page show the earlier outfits and materials. A rebuild produces the current ones, as worn in [Sword moves](#sword-moves).
+From the repository root, use Python 3.10+ and Blender with glTF export. This scene was built with Blender 4.5.2. The [design](design.json) points to the compact fitted meshes, UVs, textures and expression deltas in this directory. This step runs offline without pretrained weights. The duel and the [sword moves](#sword-moves) wear the current outfits. The wardrobe, fitting room, hair studio and turntable files and their pictures show an earlier cut. Run the studio commands below on the duel to make current ones.
 
 ```sh
 python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --human --design examples/gnm/design.json --silk --output-dir outputs/gnm

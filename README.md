@@ -56,6 +56,8 @@ Two drawings became a 7.5-second sword fight. Tuyết Lan and Hồng Liên each 
 | Clothing and armor | [Wardrobe](examples/gnm/wardrobe.blend) · [Layer breakdown](examples/gnm/outfit-layers.webp) · [Back view](examples/gnm/outfit-back.webp) |
 | Face, body and hair | [Fitting room](examples/gnm/figure.blend) · [Facial controls](examples/gnm#edit-the-performance) · [Hair guides](examples/gnm#shape-the-hair) |
 
+The outfit pictures, 360° view, wardrobe and fitting room show an earlier cut of these costumes. The fight and both character rigs wear the current one.
+
 ### Sword moves
 
 [![Tuyết Lan holds her guard, links three cuts with a full turn, then runs with her hair and train streaming behind](examples/gnm/moves/moves.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/moves/moves.mp4)

@@ -108,7 +108,7 @@ def studio():
     if "--turn" in sys.argv:
         return turntable(rigs, parts, render, sc)
     # The stills use rest meshes with the first frame of facial expression.
-    levels = [("Body","Portrait","Globe.L","Globe.R"), ("Hair","Trousers","Boots"), ("Tunic","Bracers"),
+    levels = [("Body","Portrait","Globe.L","Globe.R"), ("Hair","Trousers","Boots"), ("Tunic","Collar","Sleeves","Bracers"),
               ("Belt","Armor","Crown","Earrings")]
     for label,rig in zip(("tuyet-lan","hong-lien"),rigs):
         close=[]

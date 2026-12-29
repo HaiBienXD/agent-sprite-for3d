@@ -56,6 +56,8 @@ Từ hai tranh chính diện, Tuyết Lan và Hồng Liên bước vào trận �
 | Trang phục | [Tủ đồ Blender](../examples/gnm/wardrobe.blend) · [Bốn lớp trang phục](../examples/gnm/outfit-layers.webp) · [Góc sau](../examples/gnm/outfit-back.webp) |
 | Dáng người, mặt và tóc | [Tư thế nghỉ](../examples/gnm/figure.blend) · [Điều khiển nét mặt](../examples/gnm#edit-the-performance) · [Chỉnh tóc](../examples/gnm#shape-the-hair) |
 
+Ảnh trang phục, vòng xoay 360°, tủ đồ và file tư thế nghỉ vẫn là bản may trước. Trận đấu và hai file nhân vật dùng trang phục mới nhất.
+
 ### Bộ chiêu kiếm
 
 [![Tuyết Lan vào thế thủ, ra ba nhát kiếm liền với một vòng xoay rồi chạy, tóc và tà áo bay phía sau](../examples/gnm/moves/moves.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/moves/moves.mp4)
