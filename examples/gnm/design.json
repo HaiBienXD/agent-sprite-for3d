@@ -23,7 +23,15 @@
       ],
       "neck_fit": true,
       "iris_detail": true
-    }
+    },
+    "anatomy": {
+      "frame": 0,
+      "muscle": 0.27,
+      "lean": 0.5,
+      "waist": 0.98,
+      "hips": 1.015
+    },
+    "brocade": true
   },
   {
     "hair": "bun",
@@ -49,6 +57,14 @@
       ],
       "neck_fit": true,
       "iris_detail": true
-    }
+    },
+    "anatomy": {
+      "frame": 0.04,
+      "muscle": 0.48,
+      "lean": 0.39,
+      "waist": 0.96,
+      "hips": 1.025
+    },
+    "brocade": true
   }
 ]

@@ -27,3 +27,7 @@ data derived from Google GNM. The MIT license above applies to this
 project's original contributions. See examples/gnm/NOTICE.md and
 examples/gnm/Apache-2.0.txt for the terms covering those third-party
 components, including the copies embedded in Blender and GLB files.
+
+The MakeHuman graphics data used by the fitted body builder is CC0 1.0.
+See skills/generate3danimation/assets/figure/README.md and CC0.md in
+the same directory for source and license details.

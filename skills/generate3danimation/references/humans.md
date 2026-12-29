@@ -1,12 +1,12 @@
 # Build a layered human from artwork
 
-Use the actual reference to choose proportions and parts. A front-facing human takes the `--human` route. Its generator measures landmarks and builds new cross sections around a skeleton, a separate head, hair, clothing and accessories. The source supplies the portrait and garment paint. The ordinary silhouette generator remains available for sprites, creatures and simple volume studies.
+Use the actual reference to choose proportions and parts. A front-facing human takes the `--human` route. Its generator measures landmarks, fits a skeleton, then constructs the figure, separate head, hair, clothing and accessories. For adult proportions use the fitted training suit described below. The original sectional body remains available for stylized designs. The source supplies the portrait and garment paint. The ordinary silhouette generator remains available for sprites, creatures and simple volume studies.
 
 ## Work from proportions to details
 
 1. Inspect each image separately. Identify head shape, hairstyle, hair color, body build, sleeves, belt, hem, shoes, earrings, headpiece, shoulder armor and any distinctive asymmetry. Preserve the original. Use a clean, full-length front A-pose with an unobstructed face, separated hands and a gap between the legs. A head at least 100 pixels wide is a good target. The detector rejects heads narrower than 30 pixels.
 2. Use other views, if available, to resolve hidden details visually. The measurement command takes one front view per character. For overlapping limbs, a long skirt or an action pose, prepare a separate unobstructed modeling view when possible. Keep a list of inferred details.
-3. Match the shoulders, waist and limbs before adding volume for clothing. Use `build` for the figure. Keep the character's head-to-body ratio, jaw angle and nose profile in mind. Adjust `jaw` and `bridge` separately. Add a portrait as described below when fine features matter.
+3. Match the shoulders, waist and limbs before adding volume for clothing. Start with `build` for overall width and choose `anatomy` from the outline and pose. A rigid pauldron, full skirt or high bun can hide the true proportions. Infer the joints underneath them. Keep the character's head-to-body ratio, jaw angle and nose profile in mind. Adjust `jaw` and `bridge` separately. Add a portrait as described below when fine features matter.
 4. Follow the hairline and the direction of the locks. The Hair mesh includes tapered locks and fine strands. Keep the collar, cuffs and shoulder plates clear of the face and fingers. Use gloves only if appropriate. Leave visible fingertips free to curl around a hilt.
 5. Write a project-local `design.json` yourself. Use one object for a single character, or an array of two independent objects in input order for a duel. A blank object uses measurements and defaults. Keep the design with the deliverables so the user can regenerate it.
 
@@ -20,7 +20,9 @@ Use the actual reference to choose proportions and parts. A front-facing human t
   "armor": true,
   "belt": true,
   "hem": -0.07,
-  "build": 0.97
+  "build": 0.97,
+  "anatomy": {"frame": 0.1, "muscle": 0.35, "lean": 0.4, "waist": 1, "hips": 1},
+  "brocade": true
 }
 ```
 
@@ -35,8 +37,26 @@ Use the actual reference to choose proportions and parts. A front-facing human t
 | `crown` | Defaults to `none`. Both `lotus` and `phoenix` require `hair` set to `bun`. |
 | `earrings`, `armor`, `belt`, `gloves` | Booleans. Only the belt is enabled by default. The fingerless gloves belong to Bracers. Shoulder plates follow the crown motif. Without a crown, a gem with red above blue selects phoenix, otherwise lotus. |
 | `hem` | Tunic length relative to the pelvis, from −0.18 to 0.08. Defaults to −0.05. Negative values extend downward. |
+| `anatomy` | Optional object. Use `{}` for a continuous fitted adult training suit. Omitting it keeps the original sectional figure. |
+| `brocade` | Optional boolean. Fits dyed silk, raised trim and embroidered motifs to the tunic, sleeves and panels. Defaults to false. |
 | `build` | Width multiplier for trunk, limbs and garments from 0.85 to 1.18. Defaults to 1. |
 | `jaw`, `bridge` | Lower face width from 0.89 to 1.12 and nose projection from 0.85 to 1.15. Both default to 1. |
+
+## Fit the body before the outfit
+
+The [unitard asset](../assets/figure/README.md) supplies continuous shoulder, armpit, pelvis, thigh and calf topology. The image supplies the landmarks. The launcher combines the shape targets, aligns the arms and legs with the measured skeleton and transfers the skin weights. The result has a short-sleeved base layer, covered feet, articulated hands and a separate portrait. The trousers follow the same leg topology. The builder adds clearance for the belt, bracers and boots. Cloth and armor use skeletal deformation. Extreme bends can still require edits.
+
+| Inside `anatomy` | Range | Default | Adjustment |
+| --- | --- | --- | --- |
+| `frame` | 0–1 | 0.5 | Blend between the adult female and adult male source frames. Choose by the intended silhouette. |
+| `muscle` | 0–1 | 0.25 | Blend from an average build toward stronger muscle definition. |
+| `lean` | 0–1 | 0.25 | Blend from average to lighter mass within the chosen frame. |
+| `waist` | 0.92–1.08 | 1 | Scale the middle of the torso. |
+| `hips` | 0.92–1.08 | 1 | Scale the seat and upper thighs. |
+
+These values describe the intended silhouette. The underlying proportions and rear surfaces are estimates from a single view. Preserve the original calibration of a fitted head. In rest position, hide the tunic, trousers, bracers and boots and look at the shoulder slope, elbow, hips and knee. Restore the separate layers to adjust their clearance. Keep the entire skill directory when installing, including `assets/figure`.
+
+Use `brocade` for the court costume. It takes colors from the supplied image and uses the chosen crown motif or gem color to select cloud or flame embroidery. It does not trace arbitrary logos or clothing patterns.
 
 ## Optional face detail for close shots
 

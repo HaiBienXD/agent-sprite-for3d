@@ -110,6 +110,11 @@ class Tailor:
         self.depth = .85 + .15*depth
         self.build = design["build"]
         self.scale = self.width*self.build
+        self.figure = design.get("anatomy")
+        if self.figure:
+            # The shoulder joints may sit inside a very narrow pair of
+            # painted plates. Size the coat from the torso as well.
+            self.scale = self.build*(.8+.2*self.width)
         self.skin = _paint("Skin",tuple(fit[4]))
         self.base = _paint("Foundation suit", (.042,.052,.084), .05,.54)
         self.gold = _paint("Warm filigree", (.95,.55,.16), .77,.24)
@@ -149,6 +154,17 @@ class Tailor:
                         at -= .021*u*u*max(0,min(1.,(t-.73)/.097))
                     if t<.4:
                         at -= .006*(1-f)*max(0,1-t/.40)
+                if self.figure and layer == self.coat:
+                    # Let the bodice bridge the sternum, then flatten it
+                    # across the blades. The embroidery follows these rows.
+                    curve = np.exp(-((t-.637)/.146)**2)
+                    roundness = .14*curve + .103*np.exp(-((t-.65)/.31)**4)
+                    y = center - d*np.sign(f)*abs(f)**(1-roundness)
+                    if f > 0:
+                        y -= f*(6*curve + 15*np.exp(-((abs(u)-.53)/.36)**2)*curve)
+                    else:
+                        y -= f*(6*curve + 5*np.exp(-((t-.79)/.12)**2))
+                    u = np.sign(u)*abs(u)**(1-roundness)
                 point = (self.hip.x+.001*w*u*flare*self.scale,.001*y*flare*self.depth,at)
                 weights = _weight("Pelvis","Chest",(t-.09)/.43)
                 if layer==self.coat and t<.1:
@@ -190,27 +206,47 @@ class Tailor:
                  (.851,123,69,1),(.879,74,59,1),(.893,55,53,0),
                  (.896,54,52,0),(.897,43,41,0)]
         from human_cloth import clasp, collar, panels
-        self.trunk(self.body,frame,self.base)
-        throat = [(.755,52,50,0),(.83,75,75,-2),(.88,61,60,-2)]
-        if self.design.get("neck_fit"):
-            # Leave space for the fitted head's own neck above the collar.
-            throat.extend([(.906,42,39,0),(.95,33,32,0),(1.03,32,32,0)])
-        else:
-            throat.extend([(.922,49,46,0),(.986,43,43,0),
-                           (1.035,45,46,0),(1.075,45,45,0)])
-        self.trunk(self.body, throat, self.skin)
+        if not self.figure:
+            self.trunk(self.body,frame,self.base)
+            throat = [(.755,52,50,0),(.83,75,75,-2),(.88,61,60,-2)]
+            if self.design.get("neck_fit"):
+                # Leave space for the fitted head's own neck above the collar.
+                throat.extend([(.906,42,39,0),(.95,33,32,0),(1.03,32,32,0)])
+            else:
+                throat.extend([(.922,49,46,0),(.986,43,43,0),
+                               (1.035,45,46,0),(1.075,45,45,0)])
+            self.trunk(self.body, throat, self.skin)
         hem = min(.060,self.design["hem"]+.076)
         coat = [(hem,197,122,3),(hem+.014,195,121,3),(.14,171,106,4),
                 (.26,136,94,2),(.37,114,81,-4),(.48,120,85,-4),(.60,147,99,-1),
                 (.69,159,111,-4),(.77,166,103,0),(.827,188,90,2),(.859,172,84,1),
                 (.88,144,76,1),(.903,87,63,1),(.914,56,54,-1),(.92,51,50,-1)]
+        if self.figure:
+            frame = self.figure["frame"]
+            ease = self.figure["waist"]
+            seat = self.figure["hips"]
+            coat = [(hem,203*seat,130,-3),(hem+.015,202*seat,128,-3),
+                    (.135,181*seat,112,-1),(.245,143,94,-3),
+                    (.355,117*ease,83,-3),(.433,121*ease,85,-2),
+                    (.488,134,91,-1),(.56,152,98,0),(.624,165,103,1),
+                    (.69,168,101,0),(.77,174,94,0),(.83,190,83,3),
+                    (.87,179,77,5),(.904,148,68,6),(.928,81,57,4),
+                    (.939,56,54,-1)]
+            coat = [(t, w*(1+.055*frame), d, c) for t,w,d,c in coat]
         self.trunk(self.coat,coat,self.ref.paint,True)
         collar(self)
         panels(self)
         if self.design["belt"]:
-            self.trunk(self.belt,[(.285,137,98,0),(.312,128,92,-3),(.36,122,88,-4),
-                                  (.405,122,88,-4),(.443,127,90,-4)],self.ref.paint,True)
-            for t,w,d in ((.285,138,99),(.443,129,93)):
+            if self.figure:
+                sash = [(.285,143,101,-3),(.312,132,94,-3),(.36,124,90,-4),
+                        (.405,126,92,-4),(.443,136,97,-3)]
+            else:
+                sash = [(.285,137,98,0),(.312,128,92,-3),(.36,122,88,-4),
+                        (.405,122,88,-4),(.443,127,90,-4)]
+            self.trunk(self.belt, sash, self.brocade if self.design.get("brocade") else self.ref.paint, True)
+            edges = [(a,b+2,c+2) for a,b,c,_ in (sash[0],sash[-1])] if self.figure else (
+                (.285,138,99), (.443,129,93))
+            for t,w,d in edges:
                 self.trunk(self.belt,[(t-.006,w,d,-3),(t,w+1,d+1,-3),(t+.006,w,d,-3)],
                            self.gold,rounded=False)
             clasp(self)
@@ -273,13 +309,22 @@ class Tailor:
                 (.996,18,24,0),(1.036,15,21,0)]
         # Carry the underlayer across the deltoid and finish just below its
         # insertion. Match the sleeve axes and skin weights with the tunic.
-        sleeve(self.body,[(.14,42,47,0)]+base[4:],self.skin)
-        sleeve(self.body,[(.083,56,60,1),(.115,53,57,1),(.18,47,52,0),(.205,46,50,0),
-                          (.212,46,50,0),(.212,40,45,0)],self.base)
-        sleeve(self.coat,[(t,w+10,d+10,o) for t,w,d,o in base[:-2]],self.ref.paint,True)
-        sleeve(self.cuffs,[(.695,45,52,-1),(.712,46,53,-1),(.84,39,45,0),
-                           (.96,29,36,0),(1.035,25,32,0)],self.ref.paint,True)
-        for t,w in ((.704,47),(1.022,27)):
+        if not self.figure:
+            sleeve(self.body,[(.14,42,47,0)]+base[4:],self.skin)
+            sleeve(self.body,[(.083,56,60,1),(.115,53,57,1),(.18,47,52,0),(.205,46,50,0),
+                              (.212,46,50,0),(.212,40,45,0)],self.base)
+        margin = 14 if self.figure else 10
+        pattern = [(t,w+margin,d+margin,o) for t,w,d,o in base[:-2]]
+        if self.figure:
+            pattern = pattern[:-2] + [(.719,44,48,0),(.754,38,41,0)]
+            guard = [(.695,53,61,-1),(.712,54,60,-1),(.84,42,48,0),
+                     (.96,33,39,0),(1.035,26,33,0)]
+        else:
+            guard = [(.695,45,52,-1),(.712,46,53,-1),(.84,39,45,0),
+                     (.96,29,36,0),(1.035,25,32,0)]
+        sleeve(self.coat, pattern, self.ref.paint, True)
+        sleeve(self.cuffs, guard, self.ref.paint, True)
+        for t,w in ((.704,guard[1][1]+1),(1.022,guard[-1][1]+2)):
             sleeve(self.cuffs,[(t-.009,w,w+7,0),(t,w+1,w+8,0),(t+.009,w,w+7,0)],
                    self.gold,smooth=False)
         if self.design["armor"]:
@@ -324,16 +369,20 @@ class Tailor:
                  (1.01,65,75,5,-29),(1.055,45,55,5,-41),(1.08,24,35,5,-51)]
         def toe(z,w,d,offset):
             return (z-foot.z)/(hip.z-foot.z),w,d,offset,0
-        cover(self.body,[toe(.022,39,100,-54),toe(.043,41,104,-56),
-                         toe(.063,37,82,-37),toe(.08,32,48,-6)]+shank,self.base)
-        cover(self.pants,[(t,w+8,d+8,c,s) for t,w,d,c,s in shank[1:]],self.ref.paint,True)
+        if not self.figure:
+            cover(self.body,[toe(.022,39,100,-54),toe(.043,41,104,-56),
+                             toe(.063,37,82,-37),toe(.08,32,48,-6)]+shank,self.base)
+            cover(self.pants,[(t,w+8,d+8,c,s) for t,w,d,c,s in shank[1:]],self.ref.paint,True)
         upper = [toe(.019,53,127,-67),toe(.046,53,128,-68),toe(.068,49,120,-60),
                  toe(.091,43,75,-21),toe(.13,42,53,1),(.142,49,59,8,0),
                  (.258,61,72,14,0),(.329,64,71,13,0),(.396,60,67,8,0)]
+        if self.figure:
+            upper = upper[:5]+[(.142,52,62,8,0),(.258,68,80,16,0),
+                               (.329,68,78,15,0),(.396,62,71,8,0)]
         cover(self.boots,upper,self.ref.paint,True)
         cover(self.boots,[toe(.001,52,125,-68),toe(.005,56,131,-68),
                           toe(.019,56,131,-68),toe(.025,54,129,-68)],self.leather,smooth=False)
-        for z,w,d,c in ((.024,55,130,-68),(foot.z+.396*(hip.z-foot.z),61,68,8)):
+        for z,w,d,c in ((.024,55,130,-68),(foot.z+.396*(hip.z-foot.z),upper[-1][1]+1,upper[-1][2]+1,8)):
             cover(self.boots,[toe(z-.005,w,d,c),toe(z,w+2,d+2,c),toe(z+.006,w,d,c)],
                   self.gold,smooth=False)
 
@@ -342,7 +391,16 @@ class Tailor:
         for side in (".L",".R"):
             self.arm(side)
             self.leg(side)
+        if self.design.get("brocade"):
+            from human_brocade import dress, skirt
+            dress(self)
+            skirt(self)
+        if self.design.get("anatomy"):
+            from human_figure import fit
+            fitted = fit(self)
+        else:
+            fitted = None
         for layer in (self.coat,self.pants,self.cuffs,self.boots,self.armor,self.belt):
             if layer.points:
                 layer.finish()
-        return self.body.finish()
+        return fitted if fitted is not None else self.body.finish()

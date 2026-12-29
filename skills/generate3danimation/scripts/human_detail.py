@@ -29,6 +29,7 @@ def _design(ref, fit, options):
               "hair_color": "".join(f"{round(c*255):02x}" for c in hair),
               "gem": "bc203e" if warm else "479df8",
               "crown": "none", "earrings": False, "armor": False,
+              "brocade": False, "anatomy": None,
               "belt": True, "hem": -.05, "build": 1.0, "gloves": False,
               "jaw": 1., "bridge": 1., "eye_rig": False, "drape": None,
               "chin": 1., "cheeks": 1., "smile": 0., "tilt": 0.}
@@ -45,7 +46,10 @@ def _design(ref, fit, options):
         raise ValueError("Use cascade or ponytail with the bun hairstyle")
     if design["crown"] != "none" and design["hair"] != "bun":
         raise ValueError("These crown mounts require the bun hairstyle")
-    for key in ("earrings","armor","belt","gloves","eye_rig"):
+    if design["anatomy"] is not None:
+        from human_figure import controls
+        design["anatomy"] = controls(design["anatomy"])
+    for key in ("earrings","armor","belt","gloves","eye_rig","brocade"):
         if type(design[key]) is not bool:
             raise ValueError(f"Use a boolean for {key}")
     for key,lo,hi in (("hem",-.18,.08),("build",.85,1.18),("jaw",.89,1.12),("bridge",.85,1.15),
@@ -79,7 +83,8 @@ def make(path, depth, reference="reference", design=None, animate_hair=False):
     palette["neck_fit"] = bool(fitted and fitted.get("neck_fit"))
     tailor = human_body.Tailor(rig,ref,fit,palette,depth)
     body = tailor.finish()
-    grip = human_hands.build(body,rig,fit[4],palette["gem"] if design["gloves"] else None)
+    grip = human_hands.build(body, rig, fit[4], palette["gem"] if design["gloves"] else None,
+                             complexion=tailor.skin if design["anatomy"] else None)
     if fitted:
         from fitted_head import build as attach_head
         # Do not leak a private work path into project receipts.

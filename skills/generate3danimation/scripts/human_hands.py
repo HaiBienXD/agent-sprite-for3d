@@ -174,7 +174,7 @@ class _Hands:
         finally:
             bpy.ops.object.mode_set(mode="OBJECT")
 
-    def join(self, body, skin, leather=False):
+    def join(self, body, skin, leather=False, complexion=None):
         mesh = bpy.data.meshes.new("Articulated hands")
         mesh.from_pydata(self.points, [], self.faces)
         mesh.update()
@@ -185,7 +185,7 @@ class _Hands:
             mesh.materials.append(_paint("Kidskin",skin,.08,.53))
             mesh.materials.append(_paint("Hand piping",(.75,.42,.133),.61,.32))
         else:
-            mesh.materials.append(_paint("Hands", skin,roughness=.62))
+            mesh.materials.append(complexion or _paint("Hands", skin,roughness=.62))
             mesh.materials.append(_paint("Nails", nail, roughness=.33))
         obj = bpy.data.objects.new(mesh.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
@@ -200,7 +200,7 @@ class _Hands:
         bpy.context.view_layer.update()
 
 
-def build(body, rig, skin_rgb, glove_color=None):
+def build(body, rig, skin_rgb, glove_color=None, complexion=None):
     """Construct both hands, returning the right grip in armature space."""
     hands = _Hands()
     glove = _Hands() if glove_color is not None else None
@@ -212,7 +212,7 @@ def build(body, rig, skin_rgb, glove_color=None):
         color = (.028,.017,.025) if glove_color[0]>glove_color[2] else (.021,.034,.102)
         glove.join(bracers,color,leather=True)
     hands.rig(rig)
-    hands.join(body, skin_rgb)
+    hands.join(body, skin_rgb, complexion=complexion)
     return right
 
 

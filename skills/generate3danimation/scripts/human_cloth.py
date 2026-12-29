@@ -65,6 +65,10 @@ def collar(tailor):
                 x = sign*((.065+.036*h)*sin(a)*tailor.scale - .009*v**4)
                 y = -cos(a)*radius*tailor.depth - .0028*sign*v**4
                 z = tailor.hip.z+tailor.height*(t-.040*h)
+                if tailor.figure:
+                    # Clear the taller, fitted shoulder seam under the fold.
+                    z += .012 + .007*(1-v)
+                    y -= .006*cos(a)*h
                 weights = _weight("Chest","Head",(t-.038*h-.91)/.16)
                 row.append(((x,y,z),weights,(0,0)))
             grid.append(row if sign>0 else row[::-1])
@@ -98,11 +102,19 @@ def panels(tailor):
                 t = .298 + (hem-.298)*h - h*h*fall
                 w = .132+.091*h**.83
                 d = .095+.047*sin(h*pi*.68)+.013*h + (.005 if panel==0 else 0)
+                if tailor.figure:
+                    # Leave clearance behind the hip in the high knee pose.
+                    flare = h*h*(3-2*h)
+                    w += .012*flare
+                    d += (.012+.028*max(0, -cos(a)))*flare
                 x = tailor.hip.x+sin(a)*w*fold*tailor.scale
                 y = -cos(a)*d*fold*tailor.depth
                 z = tailor.hip.z+t*tailor.height
                 lift = min(1,max(0,(.156-t)/.28)) * min(1,2.75*abs(sin(a)))
                 weights = _weight("Pelvis","Thigh.L" if a>0 else "Thigh.R",lift)
+                if tailor.figure:
+                    lift = max(lift, min(.93, max(0., (.192-t)/.23)) * min(1., 4*abs(sin(a))))
+                    weights = _weight("Pelvis","Thigh.L" if a>0 else "Thigh.R",lift)
                 tex_z = tailor.hip.z+(.275-(.26-hem)*h)*tailor.height
                 uv = tailor.ref.uv("body",max(tex_z,tailor.ref.bounds["body"][2]+.035),sin(a))
                 row.append(((x,y,z),weights,uv))

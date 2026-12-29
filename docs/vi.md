@@ -2,6 +2,18 @@
 
 [English](../README.md) · [Tải cả dự án](https://github.com/HaiBienXD/agent-sprite-for3d/archive/refs/heads/main.zip) · [Xem phim có âm thanh](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/duel/duel.mp4)
 
+## Dựng thân người theo nhân vật
+
+[![Tuyết Lan mặc giáp và ba góc nhìn khi chỉ mặc đồ tập](../examples/gnm/tuyet-lan/figure.webp)](../examples/gnm/tuyet-lan/figure.webp)
+
+[![Hồng Liên mặc giáp và ba góc nhìn khi chỉ mặc đồ tập](../examples/gnm/hong-lien/figure.webp)](../examples/gnm/hong-lien/figure.webp)
+
+**[Mở file chỉnh dáng trong Blender](../examples/gnm/figure.blend)** · [Xem toàn thân 360°](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4) · [Cảnh đấu kiếm](../examples/gnm/duel.blend)
+
+Mở `figure.blend` để chỉnh hai bộ xương ở tư thế nghỉ. Trong Outliner, mở nhóm Tuyết Lan hoặc Hồng Liên rồi đánh dấu **Battle dress** để mặc trang phục. Có thể tắt riêng tóc, áo, quần, giáp hoặc phụ kiện. Phần vai, thân, hông và chân dùng chung một lưới có lớp đồ tập che kín. Cổ tay nối với bàn tay có năm ngón và 15 xương ngón tay mỗi bên.
+
+Trong `design.json`, thêm `"anatomy": {}` để bật thân người trưởng thành. Chỉnh `frame`, `muscle`, `lean`, `waist` và `hips` riêng cho từng nhân vật theo [bảng thông số](../skills/generate3danimation/references/humans.md#fit-the-body-before-the-outfit). Bật `"brocade": true` để thêm nẹp áo và thêu nổi. Dữ liệu hình thể [MakeHuman CC0](../skills/generate3danimation/assets/figure) đã có trong skill. Tỷ lệ dưới trang phục và hình dáng mặt sau được ước lượng từ tranh gốc.
+
 ## Dựng khuôn mặt 3D từ năm góc
 
 [![Cận cảnh hai gương mặt GNM khi xoay góc máy và chớp mắt](../examples/gnm/turn.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/turn.mp4)

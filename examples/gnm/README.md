@@ -1,14 +1,38 @@
-# Twin Moons · Five views per face
+# Twin Moons · Fitted bodies and five-view faces
 
 [![Tuyết Lan in silver and Hồng Liên in crimson, rendered from the Blender scene](duelists.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/turn.mp4)
 
 **[Watch the close-up](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/turn.mp4)** · [Watch the duel](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4) · [Editable Blender scene](duel.blend) · [Animated pair](duel.glb) · [Rig report](duel.json)
 
+## From training suit to battle dress
+
+[![A full rotation of both dressed characters](orbit.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4)
+
+**[Edit both bodies in Blender](figure.blend)** · [Watch the turntable](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4) · [Fit settings](design.json)
+
+The fitting room opens with both fighters in an unanimated A-pose. Expand a character in the Outliner and check **Battle dress** to show the matching outfit. Toggle **Hair** separately to inspect the shoulders. For the rig, enable viewport overlays, select `Fighter.A` or `Fighter.B` and enter Pose Mode. The complete duel, including swords, streamers and animation, stays in [duel.blend](duel.blend).
+
+![Tuyết Lan with lotus armor and three views in a training suit](tuyet-lan/figure.webp)
+
+![Hồng Liên with phoenix armor and three views in a training suit](hong-lien/figure.webp)
+
+The body starts from the [CC0 MakeHuman unitard](../../skills/generate3danimation/assets/figure). Each character's frame, muscle and waist settings are independent. Shoulder placement, arm direction, scale and hip spacing use the original full-body drawings. The torso and legs are continuous under the tunic. Hands and the fitted GNM heads attach separately. Hidden anatomy is estimated. The trousers share the leg weights and the tunics carry raised embroidery. The clothes are skinned meshes, so a deep bend can still need a local adjustment.
+
+### Render your own figure study
+
+Run from the repository root after rebuilding the duel. Use a new output directory. Omit `--optix` for CPU rendering. Use `--workshop` to save the fitting room, `--orbit` for the 120-frame rotation or neither to render the two figure sheets.
+
+```sh
+blender -b --factory-startup --disable-autoexec outputs/gnm/duel.blend --python-exit-code 1 -P examples/gnm/figure.py -- outputs/figures --workshop
+blender -b --factory-startup --disable-autoexec outputs/gnm/duel.blend --python-exit-code 1 -P examples/gnm/figure.py -- outputs/figures --optix --orbit
+ffmpeg -framerate 24 -i outputs/figures/orbit-%03d.png -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart outputs/orbit.mp4
+```
+
 ## The ten references
 
 The [original portraits](../human/portraits.png) guided five newly generated images for each fictional character. From left to right, the nose points left in profile, left at three quarters, forward, right at three quarters and right in profile. Each set estimates how a single portrait might look from other angles. Lighting, ears and hairlines can vary between views.
 
-Each comparison shows generated references above and Blender renders below.
+Each comparison shows generated references above and Blender renders below. The facial studies show the original neckline from the first GNM build. The new full-body rigs keep those head fits and use the updated clothing shown above.
 
 ### Tuyết Lan
 

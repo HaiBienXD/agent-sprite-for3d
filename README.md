@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> &nbsp; · &nbsp;
+  <a href="#full-body-rigs"><b>Full-body rigs</b></a> &nbsp; · &nbsp;
   <a href="#five-view-faces">Five-view faces</a> &nbsp; · &nbsp;
   <a href="#layered-characters">Layered characters</a> &nbsp; · &nbsp;
   <a href="#twin-moons">Two images → one duel</a> &nbsp; · &nbsp;
@@ -12,6 +13,21 @@
 </p>
 
 **Turn a character drawing into a textured 3D mesh, fit a skeleton and export animation clips in one command.** Keep the Blender file to edit the rig. Take the GLB into your game. Both skills run locally with Python and Blender, with or without an AI assistant.
+
+## Full-body rigs
+
+<table>
+<tr>
+<td width="48%"><a href="https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4"><img src="examples/gnm/orbit.webp" alt="The two dressed characters turning in the studio"></a></td>
+<td width="52%"><a href="examples/gnm/tuyet-lan/figure.webp"><img src="examples/gnm/tuyet-lan/figure.webp" alt="Tuyết Lan in lotus armor and three views of the fitted body"></a><br><a href="examples/gnm/hong-lien/figure.webp"><img src="examples/gnm/hong-lien/figure.webp" alt="Hồng Liên in phoenix armor and three views of the fitted body"></a></td>
+</tr>
+</table>
+
+**[Open the fitting room in Blender](examples/gnm/figure.blend)** · [360° turntable](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4) · [Tuyết Lan GLB](examples/gnm/fighter-a.glb) · [Hồng Liên GLB](examples/gnm/fighter-b.glb)
+
+The same character can go from a fitted training suit to embroidered battle dress. In **figure.blend**, expand either character in the Outliner and check **Battle dress** to add the outfit. The shoulders, torso and legs share a continuous surface. Each hand has 15 finger bones. Both characters retain their five-view faces.
+
+Use `"anatomy": {}` inside a `--human` design for the fitted adult body. Adjust the [frame, muscle, waist and hip settings](skills/generate3danimation/references/humans.md#fit-the-body-before-the-outfit) per character. Set `"brocade": true` for silk panels and raised embroidery. The [bundled CC0 body data](skills/generate3danimation/assets/figure) works offline.
 
 ## Five-view faces
 
@@ -171,5 +187,7 @@ The animation exporter reads back the GLB and checks the skin, action names, tim
 The [MIT license](LICENSE) covers the skills, code, documentation and original examples, including the drawings, models, animation and film assets, to the extent of the rights held by the project. Keep the copyright and license notice with redistributed copies or substantial portions. You retain your rights in your own inputs. Check permissions for any third-party artwork you supply, since those images are embedded in the exports.
 
 The fitted head assets under `examples/gnm` also include Google GNM geometry, UV layouts and expression data. Keep the [GNM notices](examples/gnm/NOTICE.md) and [Apache 2.0 license](examples/gnm/Apache-2.0.txt) with those assets.
+
+The fitted body uses [MakeHuman graphics assets under CC0 1.0](skills/generate3danimation/assets/figure/README.md).
 
 [Reference artwork and prompts](docs/artwork.md) · [Rig fitting](skills/generate3danimation/references/fitting.md) · [Motion format](skills/generate3danimation/references/motion.md) · [MIT license](LICENSE)

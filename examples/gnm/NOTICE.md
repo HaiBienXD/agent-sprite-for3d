@@ -10,6 +10,10 @@ Tuyết Lan and Hồng Liên are fictional characters. The Blender and GLB files
 
 The example contains no pretrained model weights or external `face_workflow` source code. Google does not sponsor or endorse this project.
 
+## Body geometry
+
+The fitted training suit and trousers derive from the [MakeHuman MPFB core assets](../../skills/generate3danimation/assets/figure/README.md), released under [CC0 1.0](../../skills/generate3danimation/assets/figure/CC0.md). The builder combines adult shape targets, refits the joints to the drawing and maps the weights to the duel rig. The character's face, articulated hands, hair and accessories are separate from that source.
+
 ## Licenses
 
 **Google GNM, GMR and GLR** — Copyright 2026 Google LLC. Google publishes these releases under the Apache License, Version 2.0. The GNM-derived head geometry, UVs and expression offsets are distributed separately from the project's [MIT-licensed code and original assets](../../LICENSE).

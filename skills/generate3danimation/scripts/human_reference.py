@@ -85,6 +85,11 @@ class Reference:
         shoulder = (bounds["arm.L"][3]+bounds["arm.R"][3])*.5
         hip = float(np.clip(min(bounds[name][3] for name in ("leg.L","leg.R"))-.011,
                             neck*.573, neck*.65))
+        fitted = self.design.get("anatomy")
+        if fitted:
+            # The split between trouser legs reads high on short tunics.
+            # Limit the offset using the head fit as an independent scale.
+            hip = .35*hip + .65*(fit[1]+3.1*fit[2])*.524
         ankle = hip*.092
         center = float(np.mean(self.span("body", (neck+hip)*.5)))
         arms, legs = {}, {}
@@ -95,9 +100,15 @@ class Reference:
             pivot, _, length = _fit_arm(pts, bounds[name])
             pivot.z = min(neck-.09, shoulder-.101)
             pivot.x = center + sign*float(np.clip((pivot.x-center)*sign,.15,.24))
+            if fitted:
+                pivot.z = .52*pivot.z+.48*(neck-.134)
             distal = z.min()+.175*(pivot.z-z.min())
             axis = (Vector((np.mean(self.span(name,distal)),0,distal))-pivot).normalized()
             length = float(np.clip(max(axis.dot(p-pivot) for p in pts), .53,.84))
+            if fitted:
+                # The drawn hands are often clenched. Infer wrist reach
+                # separately, retaining the arm direction from the image.
+                length = .36*length + .64*neck*.454
             arms[side] = pivot, axis, length
             leg = np.mean(self.span("leg"+side,hip*.75))
             legs[side] = center + sign*float(np.clip((leg-center)*sign,.088,.102))
