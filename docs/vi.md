@@ -2,7 +2,21 @@
 
 [English](../README.md) · [Tải cả dự án](https://github.com/HaiBienXD/agent-sprite-for3d/archive/refs/heads/main.zip) · [Xem phim có âm thanh](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/duel/duel.mp4)
 
+## Trang phục tu tiên
+
+[![Áo gấm trắng xanh thêu mây và áo đỏ thẫm thêu phượng](../examples/gnm/outfit-silk.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4)
+
+**[Chỉnh trang phục trong Blender](../examples/gnm/wardrobe.blend)** · [Bốn bước mặc đồ](../examples/gnm/outfit-layers.webp) · [Mặt trước](../examples/gnm/outfit-pair.webp) · [Mặt sau](../examples/gnm/outfit-back.webp) · [Xoay 360°](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4) · [Đấu kiếm](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4) · [GLB](../examples/gnm/duel.glb)
+
+Mở **wardrobe.blend** để xem cả hai bộ trang phục. Trong Outliner, mở tên nhân vật rồi chọn từng nhóm. **Silk** chứa thân áo, cổ giao lĩnh, tay áo, vạt ngắn và hai tà sau. **Metalwork** chứa khóa đai, giáp vai, giáp cổ tay và ủng. Muốn chỉnh chuyển động, mở **duel.blend** rồi chọn bốn xương `Robe.L`, `Robe.R`, `RobeTip.L` và `RobeTip.R`. Thay đổi ở file trưng bày chỉ lưu trong file đó.
+
+Với ảnh mới, thêm mục `attire` vào [thiết kế từng nhân vật](../examples/gnm/design.json). Chọn `cloud` cho mây và sen hoặc `flame` cho lửa và phượng. `folds` điều chỉnh độ nhăn từ 0 đến 1,5. `train` điều chỉnh chiều dài tà sau từ 0 đến 1. Đặt bằng 0 để bỏ tà. Dùng `--silk` khi dựng cảnh đấu để tạo chuyển động tà áo.
+
+Hình dáng tà sau và lớp lót được suy ra từ tranh chính diện. Trang phục chuyển động theo xương nên có thể cần chỉnh thêm khi nhân vật co chân hoặc xoay mạnh.
+
 ## Tóc theo từng sợi
+
+Đoạn xoay tóc giữ lại trang phục ở bước dựng tóc trước đây.
 
 [![Vòng xoay 360° nhìn rõ ngôi tóc, búi tóc và đuôi ngựa](../examples/gnm/hair-turn.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/hair.mp4)
 

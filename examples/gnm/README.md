@@ -1,4 +1,42 @@
-# Twin Moons · Strand hair, fitted bodies and five-view faces
+# Twin Moons · Battle dress, strand hair and five-view faces
+
+[![Detail of the crossed collars, raised thread, gemstone belts, flame embroidery and cloud scrolls](outfit-silk.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4)
+
+**[Open the wardrobe](wardrobe.blend)** · [Turntable](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/orbit.mp4) · [Fight in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4) · [Blender animation](duel.blend) · [Animated GLB](duel.glb)
+
+## Edit the outfits
+
+| Front | Back |
+| --- | --- |
+| [![Tuyết Lan wears a lotus clasp. Hồng Liên wears a phoenix clasp.](outfit-pair.webp)](outfit-pair.webp) | [![Separate embroidered back panels and contrasting linings](outfit-back.webp)](outfit-back.webp) |
+
+[![Both outfits build up from the training suit to the embroidered tunic, then the sash and train, then the armor](outfit-layers.webp)](wardrobe.blend)
+
+The two [full-length drawings](../twin-moons) give the front silhouette and colors. The back panels, lining and hidden layers are inferred. The cloud design pairs pale jacquard with indigo satin. The flame design traces a phoenix in raised gold across a crimson lapel. Each outfit follows its own fitted body.
+
+| Open | Use it for |
+| --- | --- |
+| [wardrobe.blend](wardrobe.blend) | Edit a posed, dressed pair in a lit studio. In **Silk**, select **Collar**, **Tunic**, **Sleeves**, **Skirt** or **Train**. **Metalwork** holds the shoulder armor, bracers, belt and boots. |
+| [figure.blend](figure.blend) | Fit the garments in a neutral A-pose. Enable **Battle dress** in the Outliner. |
+| [duel.blend](duel.blend) | Edit the actual performance. In Pose Mode, adjust **Robe.L** and **Robe.R** for the back panels, **RobeTip.L** and **RobeTip.R** for the delayed sweep of the hem. |
+| [fighter-a.glb](fighter-a.glb) and [fighter-b.glb](fighter-b.glb) | Pose the individual characters in a game engine. The [pair](duel.glb) includes the fight. |
+
+Each Blender file is independent. The embroidery and piping carry local skin weights. The short panels flex with the thighs. In a silk duel the long panels react to lunges and turns using four keyed bones. Check clearance when changing a deep crouch or a high kick.
+
+Use [attire settings](../../skills/generate3danimation/references/humans.md#fit-the-outfit) in [design.json](design.json) for new artwork. Set `train` to 0 to match a short robe, or adjust it up to 1 for a longer sweep. The studio commands below start from the root of this repository. Leave off `--optix` to render on the CPU.
+
+```sh
+blender -b --factory-startup --disable-autoexec examples/gnm/duel.blend --python-exit-code 1 -P examples/gnm/wardrobe.py -- outputs/outfits --workshop
+blender -b --factory-startup --disable-autoexec examples/gnm/duel.blend --python-exit-code 1 -P examples/gnm/wardrobe.py -- outputs/outfits --optix
+blender -b --factory-startup --disable-autoexec examples/gnm/duel.blend --python-exit-code 1 -P examples/gnm/wardrobe.py -- outputs/outfits --optix --layers
+ffmpeg -framerate 1 -i outputs/outfits/layer-%d.png -vf scale=850:850 -c:v libwebp_anim -quality 88 -loop 0 outputs/outfit-layers.webp
+blender -b --factory-startup --disable-autoexec examples/gnm/duel.blend --python-exit-code 1 -P examples/gnm/wardrobe.py -- outputs/turn --optix --orbit
+ffmpeg -framerate 24 -i outputs/turn/orbit-%03d.png -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart outputs/orbit.mp4
+```
+
+## Hair study
+
+The original hair portraits below retain the outfits from that stage of the project.
 
 [![Tuyết Lan and Hồng Liên with individually shaded strands in Blender](hair.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/hair.mp4)
 
