@@ -16,7 +16,7 @@ def _palette(tailor, fire):
         return tuple(min(1., a + amount*b) for a,b in zip(base,gem))
     if fire:
         face = tint((.115,.008,.011), .36)
-        shadow = tint((.028,.007,.015), .072)
+        shadow = tint((.040,.005,.010), .25)
         petal = _paint("Lacquer petal", face, .35,.24)
     else:
         # Frosted near the root, the gem's own color toward the tip.
@@ -46,7 +46,7 @@ class _Guard:
         self.reach = tailor.rig.data.bones["Hand"+side].head_local-self.origin
         self.supple = False
         # Room behind and in front of a moving shoulder, where the sleeve gathers.
-        self.room = (1.085, 1.02) if tailor.flow else (1, 1)
+        self.room = (1.085, 1.02) if tailor.silk else (1, 1)
         self.layer = tailor.armor
         self.scale = (.001*tailor.build*self.sign, .001*tailor.depth, .001*tailor.build)
         if not hasattr(tailor, "_pauldron_palette"):
