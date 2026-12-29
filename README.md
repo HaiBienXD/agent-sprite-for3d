@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="#quick-start"><b>Quick start</b></a> &nbsp; · &nbsp;
+  <a href="#five-view-faces">Five-view faces</a> &nbsp; · &nbsp;
   <a href="#layered-characters">Layered characters</a> &nbsp; · &nbsp;
   <a href="#twin-moons">Two images → one duel</a> &nbsp; · &nbsp;
   <a href="#moonlit-duel">Moonlit Duel</a> &nbsp; · &nbsp;
@@ -12,11 +13,21 @@
 
 **Turn a character drawing into a textured 3D mesh, fit a skeleton and export animation clips in one command.** Keep the Blender file to edit the rig. Take the GLB into your game. Both skills run locally with Python and Blender, with or without an AI assistant.
 
+## Five-view faces
+
+[![Tuyết Lan and Hồng Liên turn and blink in a close-up rendered from the fitted 3D heads](examples/gnm/turn.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/turn.mp4)
+
+**[Watch the duel in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4)** · [Open the Blender scene](examples/gnm/duel.blend) · [Animated GLB](examples/gnm/duel.glb) · [Tuyết Lan](examples/gnm/fighter-a.glb) · [Hồng Liên](examples/gnm/fighter-b.glb)
+
+We generated five views of each swordswoman from the [original portraits](examples/human/portraits.png) and fitted two separate GNM heads. Each has a 2K skin texture, independently moving eyes and 68 facial shape keys. The studio shot above shows the results from different angles. In Blender, select **Fighter.A Portrait** and scrub to frame **23** to see Tuyết Lan blink. Hồng Liên follows at **25**.
+
+[See the ten input images and rebuild the scene](examples/gnm) with the included head meshes. You only need the pretrained models to fit a new face. [GNM asset credits and license](examples/gnm/NOTICE.md).
+
 ## Layered characters
 
 [![Tuyết Lan and Hồng Liên face off in a moonlit courtyard, trade sword blows and summon a flight of blades.](examples/human/duel.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)
 
-**[Watch the new duel in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)** · [Edit in Blender](examples/human/duel.blend) · [Animated GLB](examples/human/duel.glb) · [Tuyết Lan](examples/human/fighter-a.glb) · [Hồng Liên](examples/human/fighter-b.glb)
+**[Watch the portrait-based version in 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)** · [Edit in Blender](examples/human/duel.blend) · [Animated GLB](examples/human/duel.glb) · [Tuyết Lan](examples/human/fighter-a.glb) · [Hồng Liên](examples/human/fighter-b.glb)
 
 [![Tuyết Lan and Hồng Liên glance at each other and blink in a close-up from their Blender rigs.](examples/human/gaze.webp)](examples/human)
 
@@ -158,5 +169,7 @@ The animation exporter reads back the GLB and checks the skin, action names, tim
 ## License
 
 The [MIT license](LICENSE) covers the skills, code, documentation and original examples, including the drawings, models, animation and film assets, to the extent of the rights held by the project. Keep the copyright and license notice with redistributed copies or substantial portions. You retain your rights in your own inputs. Check permissions for any third-party artwork you supply, since those images are embedded in the exports.
+
+The fitted head assets under `examples/gnm` also include Google GNM geometry, UV layouts and expression data. Keep the [GNM notices](examples/gnm/NOTICE.md) and [Apache 2.0 license](examples/gnm/Apache-2.0.txt) with those assets.
 
 [Reference artwork and prompts](docs/artwork.md) · [Rig fitting](skills/generate3danimation/references/fitting.md) · [Motion format](skills/generate3danimation/references/motion.md) · [MIT license](LICENSE)

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "image_size": 512,
+  "image_left": {
+    "center_px": [
+      197,
+      241
+    ],
+    "radius_px": 13
+  },
+  "image_right": {
+    "center_px": [
+      324,
+      241
+    ],
+    "radius_px": 13
+  }
+}

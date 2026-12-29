@@ -1,0 +1,149 @@
+{
+  "blender": "4.5.2 LTS",
+  "fps": 24,
+  "frames": 180,
+  "shots": {
+    "Crossing blades": 1,
+    "Sword flight": 48,
+    "Thirteen swords": 108
+  },
+  "fighters": {
+    "Fighter.A": 62,
+    "Fighter.B": 62
+  },
+  "clashes": [
+    17,
+    32,
+    82
+  ],
+  "sources": [
+    {
+      "image_size": [
+        1024,
+        1536
+      ],
+      "separation": "alpha",
+      "parts": [
+        "Fighter.A Tunic",
+        "Fighter.A Trousers",
+        "Fighter.A Bracers",
+        "Fighter.A Boots",
+        "Fighter.A Armor",
+        "Fighter.A Belt",
+        "Fighter.A Body",
+        "Fighter.A Portrait",
+        "Fighter.A Hair",
+        "Fighter.A Crown",
+        "Fighter.A Earrings",
+        "Fighter.A Sword",
+        "Fighter.A Silk"
+      ],
+      "design": {
+        "hair": "bun",
+        "hair_color": "#c1c7eb",
+        "gem": "#3461a3",
+        "crown": "lotus",
+        "earrings": true,
+        "armor": true,
+        "belt": true,
+        "hem": -0.07,
+        "build": 0.97,
+        "gloves": true,
+        "drape": "cascade",
+        "face": {
+          "vertices": 17821,
+          "triangles": 35324,
+          "texture_tiles": [
+            1001,
+            1002,
+            1004,
+            1006,
+            1007
+          ],
+          "neck_fit": true,
+          "iris_detail": true,
+          "shape_keys": 68,
+          "iris": true,
+          "scale": 0.795,
+          "offset": [
+            0,
+            0.006,
+            0.022
+          ]
+        }
+      },
+      "depth": 1.0,
+      "human": true,
+      "vertices": 149719,
+      "fighter": "Fighter.A",
+      "rig": "biped",
+      "model": "fighter-a.glb",
+      "weapon": "hand",
+      "silk": true
+    },
+    {
+      "image_size": [
+        1024,
+        1536
+      ],
+      "separation": "alpha",
+      "parts": [
+        "Fighter.B Tunic",
+        "Fighter.B Trousers",
+        "Fighter.B Bracers",
+        "Fighter.B Boots",
+        "Fighter.B Armor",
+        "Fighter.B Belt",
+        "Fighter.B Body",
+        "Fighter.B Portrait",
+        "Fighter.B Hair",
+        "Fighter.B Crown",
+        "Fighter.B Earrings",
+        "Fighter.B Sword",
+        "Fighter.B Silk"
+      ],
+      "design": {
+        "hair": "bun",
+        "hair_color": "#2c1826",
+        "gem": "#b71d2c",
+        "crown": "phoenix",
+        "earrings": true,
+        "armor": true,
+        "belt": true,
+        "hem": -0.04,
+        "build": 0.94,
+        "gloves": true,
+        "drape": "ponytail",
+        "face": {
+          "vertices": 17821,
+          "triangles": 35324,
+          "texture_tiles": [
+            1001,
+            1002,
+            1004,
+            1006,
+            1007
+          ],
+          "neck_fit": true,
+          "iris_detail": true,
+          "shape_keys": 68,
+          "iris": true,
+          "scale": 0.805,
+          "offset": [
+            0,
+            0.006,
+            0.022
+          ]
+        }
+      },
+      "depth": 1.0,
+      "human": true,
+      "vertices": 155668,
+      "fighter": "Fighter.B",
+      "rig": "biped",
+      "model": "fighter-b.glb",
+      "weapon": "hand",
+      "silk": true
+    }
+  ]
+}

@@ -390,6 +390,23 @@ def pose(rig, frame):
         return u*u*(3-2*u)
     closed = max(pulse(k+offset, 2.8) for k in (23, 72, 99, 161))
     effort = max(pulse(k, 9) for k in (17, 32, 82, 143, 154))
+    if rig.get("fitted_expressions"):
+        # Both characters have their own Key datablock, even if parts were
+        # renamed during pairing. Avoid moving the eyelids twice.
+        keys = next(o.data.shape_keys.key_blocks for o in bpy.context.scene.objects
+                    if o.type == "MESH" and o.data.shape_keys and o.find_armature() == rig)
+        values = {"jaw_drop": .022 + .11*effort}
+        for side in ("_l", "_r"):
+            values["eyes_closed"+side] = closed
+            values["upper_lid_raiser"+side] = .18*(1-closed)*(1-effort)
+            values["lid_tightener"+side] = .16*effort*(1-closed)
+            values["brow_lowerer"+side] = .08 + .38*effort
+            values["lip_corner_puller"+side] = .085*(1-effort)
+        for name, value in values.items():
+            if name in keys:
+                keys[name].value = value
+                keys[name].keyframe_insert("value", frame=frame)
+        return
     upper, lower = (-.161,.067) if rig.get("sculpted_lids") else (-.348,.173)
     for side in (".L", ".R"):
         for name, amount in (("UpperLid", upper*closed-.019*effort*(1-closed)),

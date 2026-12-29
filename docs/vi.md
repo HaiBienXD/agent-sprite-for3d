@@ -2,11 +2,27 @@
 
 [English](../README.md) · [Tải cả dự án](https://github.com/HaiBienXD/agent-sprite-for3d/archive/refs/heads/main.zip) · [Xem phim có âm thanh](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/duel/duel.mp4)
 
+## Dựng khuôn mặt 3D từ năm góc
+
+[![Cận cảnh hai gương mặt GNM khi xoay góc máy và chớp mắt](../examples/gnm/turn.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/turn.mp4)
+
+**[Xem trận đấu 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/gnm/duel.mp4)** · [Blender](../examples/gnm/duel.blend) · [GLB hoạt ảnh](../examples/gnm/duel.glb) · [Tuyết Lan](../examples/gnm/fighter-a.glb) · [Hồng Liên](../examples/gnm/fighter-b.glb)
+
+Mỗi nhân vật có một ảnh chính diện, hai ảnh góc ba phần tư và hai ảnh nghiêng. AI tạo các góc nhìn này từ [chân dung gốc](../examples/human/portraits.png), nên hình dáng ở những góc khuất là ước lượng. GNM dựng riêng từng đầu. Mỗi đầu có bản đồ màu da 2K, hai mắt xoay độc lập và 68 điều khiển biểu cảm. Trong Blender, chọn `Fighter.A Portrait` hoặc `Fighter.B Portrait`, mở **Object Data Properties → Shape Keys** để chỉnh mắt, lông mày, môi và hàm.
+
+Repo có sẵn [mười ảnh và dữ liệu khuôn mặt](../examples/gnm). Chạy từ thư mục gốc để dựng lại trận đấu mà không cần tải trọng số.
+
+```sh
+python skills/generate3danimation/scripts/forge3d.py duel examples/twin-moons/tuyet-lan.png examples/twin-moons/hong-lien.png --human --design examples/gnm/design.json --silk --output-dir outputs/gnm
+```
+
+Để dựng khuôn mặt mới, dùng [hướng dẫn GNM](../skills/generate3danimation/references/face-workflow.md). Khi chia sẻ lại các model này, giữ kèm [thông tin bản quyền GNM](../examples/gnm/NOTICE.md).
+
 ## Dựng người 3D theo từng lớp
 
 [![Tuyết Lan và Hồng Liên giao kiếm dưới trăng](../examples/human/duel.webp)](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)
 
-**[Xem trận đấu mới ở 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)** · [Cảnh Blender](../examples/human/duel.blend) · [GLB đấu đôi](../examples/human/duel.glb) · [Tuyết Lan](../examples/human/fighter-a.glb) · [Hồng Liên](../examples/human/fighter-b.glb)
+**[Xem bản dựng từ ảnh chân dung ở 1080p](https://raw.githubusercontent.com/HaiBienXD/agent-sprite-for3d/main/examples/human/duel.mp4)** · [Cảnh Blender](../examples/human/duel.blend) · [GLB đấu đôi](../examples/human/duel.glb) · [Tuyết Lan](../examples/human/fighter-a.glb) · [Hồng Liên](../examples/human/fighter-b.glb)
 
 ![Tuyết Lan và Hồng Liên chuyển ánh nhìn, chớp mắt](../examples/human/gaze.webp)
 

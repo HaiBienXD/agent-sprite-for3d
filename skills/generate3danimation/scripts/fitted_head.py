@@ -26,7 +26,43 @@ def _texture(path, reference, tile):
     return image
 
 
-def _material(tile, path, skin, reference):
+def _iris_detail(image, disc):
+    """Render radial pigment in the fitted eye's own calibrated UV space.
+
+    An eyelid can cover most of the iris in all five views. Use the median
+    visible pigment to infer the hidden sector as the globe rotates.
+    """
+    w, h = image.size
+    rgb = np.empty(w*h*4, np.float32)
+    image.pixels.foreach_get(rgb)
+    pixels = rgb.reshape(h, w, 4)
+    u, v, radius = disc
+    y, x = np.ogrid[:h, :w]
+    x, y = ((x+.5)/w-u)/radius, ((y+.5)/h-v)/radius
+    r = np.hypot(x, y)
+    a = np.arctan2(y, x)
+    smooth = human_face._smooth
+    sample = pixels[(r > .4) & (r < .84), :3]
+    if not len(sample):
+        raise ValueError("Iris calibration is smaller than the eye texture")
+    tint = np.median(sample, axis=0)
+    hue = np.clip(tint/(.001+tint.mean()), .35, 1.95)
+    color = np.clip(.41*hue**2.35, .16, .70)
+    fibres = (1 + .12*np.sin(59*a+4*r) + .07*np.sin(109*a-7*r)
+              + .08*np.sin(32*a+np.sin(7*a)*2+r*8))
+    iris = color*(fibres*(.92-.26*y))[:,:,None]
+    pupil = smooth((r-.355)/.055) * (1-.86*smooth((r-.79)/.18))
+    pigment = .038 + iris*pupil[:,:,None]
+    white = np.array((.91, .875, .86)) - .16*smooth((r-1.)/.86)[:,:,None]
+    eye = pigment + (white-pigment)*smooth((r-.973)/.055)[:,:,None]
+    blend = 1-smooth((r-1.42)/.78)
+    pixels[:,:,:3] += (eye-pixels[:,:,:3])*blend[:,:,None]
+    image.pixels.foreach_set(np.clip(rgb, 0, 1))
+    image.update()
+    image.pack()
+
+
+def _material(tile, path, skin, reference, disc):
     if tile == 1001:
         name, rgba, rough = "Complexion", (*skin, 1), .56
     elif tile in (1002, 1004):
@@ -53,6 +89,12 @@ def _material(tile, path, skin, reference):
     if path:
         node = nodes.new("ShaderNodeTexImage")
         node.image = _texture(path, reference, tile)
+        if disc is not None:
+            _iris_detail(node.image, disc)
+            inputs["Roughness"].default_value = .14
+            if "Coat Weight" in inputs:
+                inputs["Coat Weight"].default_value = .42
+                inputs["Coat Roughness"].default_value = .075
         node.extension = "EXTEND"
         node.location = (-480, 270)
         mat.node_tree.links.new(node.outputs["Color"], inputs["Base Color"])
@@ -92,7 +134,7 @@ def _surface(bundle, xyz, fit, reference):
     tiles, slots = np.unique(bundle["tiles"], return_inverse=True)
     for tile in tiles:
         path = bundle["textures"].get(int(tile))
-        mesh.materials.append(_material(int(tile), path, fit[4], reference))
+        mesh.materials.append(_material(int(tile), path, fit[4], reference, bundle["discs"].get(tile)))
     mesh.polygons.foreach_set("material_index", slots.astype(np.int32).ravel())
     layer = mesh.uv_layers.new(name="Face")
     layer.data.foreach_set("uv", bundle["uv"].astype(np.float32).ravel())
@@ -138,21 +180,83 @@ def _bind(obj, rig, bundle, xyz, target, unit, fit):
     human_eyes.bind(rig, pivots)
 
 
-def build(rig, fit, config, reference):
+def _seat_neck(xyz, rig, target, unit):
+    """Tuck the lower GNM neck and shoulder patch under a layered collar.
+
+    Keep the number and order of source points. A forward exclusion region
+    protects the jaw. Only the low, rear neck tapers into the body.
+    """
+    pivot = np.asarray(rig.data.bones["Head"].head_local)
+    below = (target[2] - xyz[:, 2]) / unit
+    depth = (target[1] - xyz[:, 1]) / unit
+    smooth = human_face._smooth
+    neck = smooth((below-2.6)/1.9)*smooth((.27-depth)/1.44)
+    neck = np.maximum(neck, smooth((below-3.82)/1.35))
+    # Preserve the plane under the chin. The body takes over below the
+    # throat, with the open lower rim inside the torso.
+    xy = xyz[:, :2] - pivot[:2]
+    height = pivot[2] - rig.data.bones["Pelvis"].head_local.z
+    drop = (pivot[2] - xyz[:, 2])/height
+    radius = .047 + .007*smooth((drop-.028)/.09) - .020*smooth((drop-.12)/.035)
+    length = np.maximum(1e-7, np.linalg.norm(xy, axis=1))
+    factor = radius/length
+    collar = smooth((drop-.008)/.056)
+    factor = np.minimum(1., factor) + collar*np.maximum(0., factor-1.)
+    xyz[:, :2] = pivot[:2] + xy*(1-neck+neck*factor)[:, None]
+    return smooth((drop+.07)/.16)*neck
+
+
+def _match_skin(obj, bundle, blend, skin):
+    """Sample color on the fitted neck where the garment exposes the body."""
+    surface = bundle["tiles"] == 1001
+    throat = surface & (blend[bundle["triangles"]].min(axis=1) > .95)
+    if skin is None or not throat.any() or 1001 not in bundle["textures"]:
+        return
+    image = obj.data.materials[0].node_tree.nodes.active.image
+    width, height = image.size
+    x, y = (bundle["uv"][throat].mean(axis=1)*(width-1, height-1)).astype(int).T
+    data = np.empty(width*height*4, dtype=np.float32)
+    image.pixels.foreach_get(data)
+    color = np.median(data.reshape(height, width, 4)[y, x, :3], axis=0)
+    skin.diffuse_color = (*human_face._linear(color), 1.)
+    shader = skin.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = skin.diffuse_color
+    shader.inputs["Roughness"].default_value = .56
+
+
+def build(rig, fit, config, reference, skin=None):
     """Create a single skinned Portrait and return path-free source counts."""
     bundle = load_bundle(config["work"], controls=config.get("controls", False),
-                         iris=config.get("iris", False))
+                         iris=config.get("iris", False), iris_detail=config.get("iris_detail", False))
     center, target, transform, unit = _align(bundle["eyes"], fit, config)
     xyz = (bundle["vertices"] - center) @ transform + target
+    neck_fit = config.get("neck_fit", False)
+    if neck_fit:
+        blend = _seat_neck(xyz, rig, target, unit)
     obj = _surface(bundle, xyz, fit, reference)
     _bind(obj, rig, bundle, xyz, target, unit, fit)
+    if neck_fit:
+        _match_skin(obj, bundle, blend, skin)
+        chest = obj.vertex_groups.new(name="Chest")
+        head = obj.vertex_groups["Head"]
+        levels = np.rint(blend*64).astype(int)
+        for level in np.unique(levels[levels>0]):
+            ids = np.flatnonzero(levels==level).tolist()
+            chest.add(ids,float(level)/64,"REPLACE")
+            if level==64:
+                head.remove(ids)
+            else:
+                head.add(ids,1-float(level)/64,"REPLACE")
     if bundle["expressions"]:
+        if {"eyes_closed_l", "eyes_closed_r"}.issubset(bundle["expressions"]):
+            rig["fitted_expressions"] = True
         obj.shape_key_add(name="Basis", from_mix=False)
         for label, delta in bundle["expressions"].items():
             key = obj.shape_key_add(name=label, from_mix=False)
             key.data.foreach_set("co", (xyz + delta @ transform).astype(np.float32).ravel())
     bpy.context.view_layer.update()
     return {"vertices": len(xyz), "triangles": len(bundle["triangles"]),
-            "texture_tiles": sorted(bundle["textures"]),
+            "texture_tiles": sorted(bundle["textures"]), "neck_fit": neck_fit,
+            "iris_detail": bool(bundle["discs"]),
             "shape_keys": len(bundle["expressions"]), "iris": config.get("iris", False),
             "scale": config.get("scale", 1.), "offset": config.get("offset", [0., 0., 0.])}

@@ -191,9 +191,14 @@ class Tailor:
                  (.896,54,52,0),(.897,43,41,0)]
         from human_cloth import clasp, collar, panels
         self.trunk(self.body,frame,self.base)
-        self.trunk(self.body,[(.755,52,50,0),(.83,75,75,-2),(.88,61,60,-2),
-                              (.922,49,46,0),(.986,43,43,0),
-                              (1.035,45,46,0),(1.075,45,45,0)],self.skin)
+        throat = [(.755,52,50,0),(.83,75,75,-2),(.88,61,60,-2)]
+        if self.design.get("neck_fit"):
+            # Leave space for the fitted head's own neck above the collar.
+            throat.extend([(.906,42,39,0),(.95,33,32,0),(1.03,32,32,0)])
+        else:
+            throat.extend([(.922,49,46,0),(.986,43,43,0),
+                           (1.035,45,46,0),(1.075,45,45,0)])
+        self.trunk(self.body, throat, self.skin)
         hem = min(.060,self.design["hem"]+.076)
         coat = [(hem,197,122,3),(hem+.014,195,121,3),(.14,171,106,4),
                 (.26,136,94,2),(.37,114,81,-4),(.48,120,85,-4),(.60,147,99,-1),

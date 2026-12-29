@@ -9,7 +9,7 @@ Use the user's artwork or brief. Resolve `<skill-dir>` to this folder. The launc
 
 ## From artwork
 
-For a human, follow [layered human modeling](../generate3danimation/references/humans.md). Match the underlying figure first. Fit the jaw and nose to the character and add an optional detailed portrait for close shots. Use `"eye_rig": true` for separate modeled eyeballs. For a fitted neutral head, follow the [multi-view face guide](../generate3danimation/references/face-workflow.md) and use `face` in place of the portrait settings. Then match the hair, costume, gloves and accessories. Write the design from the reference and use the following command for an editable static model.
+For a human, follow [layered human modeling](../generate3danimation/references/humans.md). Match the underlying figure first. Fit the jaw and nose to the character and add an optional detailed portrait for close shots. Use `"eye_rig": true` for separate modeled eyeballs. For a fitted neutral head, follow the [multi-view face guide](../generate3danimation/references/face-workflow.md) and use `face` in place of the portrait settings. For a five-view request, prepare the front, both three-quarter views and both profiles for each subject. Keep the same face, head proportions and expression across views. Use the guide’s `fetch_gnm.py` if local weights are missing. Use `neck_fit` for a layered collar and `iris_detail` for incomplete calibrated iris maps. Then match the hair, costume, gloves and accessories. Write the design from the reference and use the following command for an editable static model.
 
 ```text
 python "<skill-dir>/scripts/forge_model.py" image "person.png" --human --design "design.json" --output-dir "person-v1"

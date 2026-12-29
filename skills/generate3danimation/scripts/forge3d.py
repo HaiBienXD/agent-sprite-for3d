@@ -55,10 +55,12 @@ def read_design(parser, args, *, pair=False):
                 parser.error("A fitted face replaces the portrait and procedural face settings.")
             face = item["face"]
             if (not isinstance(face, dict) or not isinstance(face.get("work"), str)
-                    or not face["work"].strip() or face.keys() - {"work","scale","offset","controls","iris"}):
-                parser.error("Use face.work with optional scale, offset, controls and iris.")
-            if any(type(face.get(name, False)) is not bool for name in ("controls","iris")):
-                parser.error("face.controls and face.iris must be booleans.")
+                    or not face["work"].strip() or face.keys() - {"work","scale","offset","controls","iris","neck_fit","iris_detail"}):
+                parser.error("Use face.work with optional scale, offset, controls, iris, iris_detail and neck_fit.")
+            if any(type(face.get(name, False)) is not bool for name in ("controls","iris","neck_fit","iris_detail")):
+                parser.error("face.controls, face.iris, face.iris_detail and face.neck_fit must be booleans.")
+            if face.get("iris_detail") and not face.get("iris"):
+                parser.error("face.iris_detail requires face.iris and calibrated iris UVs.")
             size, shift = face.get("scale",1), face.get("offset",[0,0,0])
             if type(size) not in (int,float) or not .75 <= size <= 1.25:
                 parser.error("Use a face scale from 0.75 to 1.25.")

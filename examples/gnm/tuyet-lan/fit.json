@@ -1,0 +1,63 @@
+{
+  "source": "Five generated views of a fictional character",
+  "models": [
+    "Google GLR v4",
+    "Google GMR v4",
+    "Google GNM Head v4",
+    "Google GNM OpenXR Head v4"
+  ],
+  "method": "Weighted average of independent per-view head estimates",
+  "view_weights": {
+    "Front": 2.0,
+    "ThreeQuarter-L": 1.5,
+    "ThreeQuarter-R": 1.5,
+    "Profile-L": 0.5,
+    "Profile-R": 0.5
+  },
+  "mesh": {
+    "vertices": 17821,
+    "triangles": 35324,
+    "expression_controls": 68,
+    "units": "metres",
+    "up": "+Y",
+    "forward": "+Z"
+  },
+  "skin_atlas": {
+    "resolution": [
+      2048,
+      2048
+    ],
+    "uv_texels": 3586717,
+    "observed_texels_above_0.01": 1152649,
+    "fallback": "Estimated skin colour for unobserved regions"
+  },
+  "sha256": {
+    "consensus/face-v1.npz": "86d622fb7133e35efe329198a22225086c77de5fb4c256df9ee955bd88f4dd15",
+    "rig/head-controls.npz": "6e4799aac2f52646b311fa8642d7d0ce3a55e621bd945946c39f0a9223cde331",
+    "textures/GNM-Skin-Photo.1001.png": "14c4c13d98cfa13820df075b43a9eaa4de6e76b32537857c21f45d068e5a5a19",
+    "textures/GNM-Eye-Interior.1002.png": "6e88bc1740989c64dbda16d5bcf1a7910607eeb077b79681bf441d7f1bfed0d1",
+    "textures/GNM-Eye-Interior.1004.png": "f7a39c83d87e964f502f8b0fd6bf79bb0290747b3624663496b6d3c256607884",
+    "textures/GNM-Mouth-Provisional.1006.png": "8ff041e811e21db8cbe0c1e9ed7fd53a251562f716de9b59b11655f729a151ac",
+    "textures/GNM-Mouth-Provisional.1007.png": "315c90c5f38fc95636aa83ae22707ca83c62dd1f095a933a7095293ebe724451",
+    "iris_textures/GNM-Eye-Interior.1002.png": "b7bcc0368d2252925b463d79ef522adea3968767595145602e60687a2238f4f4",
+    "iris_textures/GNM-Eye-Interior.1004.png": "b6fa4a1b49fabb8fb1464787f06c42e657ea7f72a28e1bc994e443dded85eeb3"
+  },
+  "iris": {
+    "GNM-Eye-Interior.1002.png": {
+      "center_uv": [
+        0.5497306244616471,
+        0.46039327941247754
+      ],
+      "radius_uv": 0.22377616466077094,
+      "output_sha256": "b7bcc0368d2252925b463d79ef522adea3968767595145602e60687a2238f4f4"
+    },
+    "GNM-Eye-Interior.1004.png": {
+      "center_uv": [
+        0.45462596761888174,
+        0.4635367695072349
+      ],
+      "radius_uv": 0.22387939029218526,
+      "output_sha256": "b6fa4a1b49fabb8fb1464787f06c42e657ea7f72a28e1bc994e443dded85eeb3"
+    }
+  }
+}

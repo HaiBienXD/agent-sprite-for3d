@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "views": {
+    "Front": "Front.png",
+    "ThreeQuarter-L": "ThreeQuarter-L.png",
+    "ThreeQuarter-R": "ThreeQuarter-R.png",
+    "Profile-L": "Profile-L.png",
+    "Profile-R": "Profile-R.png"
+  }
+}

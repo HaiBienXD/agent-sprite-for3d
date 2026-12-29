@@ -76,14 +76,16 @@ def make(path, depth, reference="reference", design=None, animate_hair=False):
         rgb = bytes.fromhex(design[key].lstrip("#"))
         palette[key] = human_face._linear(np.array(list(rgb))/255)
     rig,spec = ref.skeleton(fit)
-    body = human_body.Tailor(rig,ref,fit,palette,depth).finish()
+    palette["neck_fit"] = bool(fitted and fitted.get("neck_fit"))
+    tailor = human_body.Tailor(rig,ref,fit,palette,depth)
+    body = tailor.finish()
     grip = human_hands.build(body,rig,fit[4],palette["gem"] if design["gloves"] else None)
     if fitted:
         from fitted_head import build as attach_head
         # Do not leak a private work path into project receipts.
         for key in ("jaw","bridge","eye_rig","chin","cheeks","smile","tilt"):
             design.pop(key)
-        design["face"] = attach_head(rig,fit,fitted,reference)
+        design["face"] = attach_head(rig,fit,fitted,reference,tailor.skin)
     else:
         ref.eye_rig = design["eye_rig"]
         human_face.build(ref,rig,fit)

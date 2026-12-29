@@ -163,7 +163,31 @@ def _eyes(vertices, triangles, tiles):
     return eyes
 
 
-def load_bundle(work, controls=False, iris=False):
+def _iris_layout(root, textures):
+    """Accept calibrated UV discs from the fitter or a portable example."""
+    source = _path(root, "iris_textures/iris-uv-receipt.json")
+    if source.is_file():
+        tiles = json.loads(source.read_text(encoding="utf-8"))["tiles"]
+    else:
+        source = _path(root, "fit.json")
+        if not source.is_file():
+            raise ValueError("Iris detail requires calibrated UV discs")
+        tiles = json.loads(source.read_text(encoding="utf-8"))["iris"]
+    discs = {}
+    for tile in (1002, 1004):
+        path = textures[tile]
+        entry = tiles[path.name]
+        center = np.asarray(entry["center_uv"], dtype=float)
+        radius = float(entry["radius_uv"])
+        if (center.shape != (2,) or not np.isfinite(center).all()
+                or not .005 < radius <= .5 or (center < radius).any()
+                or (center > 1-radius).any() or entry.get("output_sha256") != _digest(path)):
+            raise ValueError(f"Invalid iris calibration for tile {tile}")
+        discs[tile] = (*center, radius)
+    return discs
+
+
+def load_bundle(work, controls=False, iris=False, iris_detail=False):
     """Load a neutral head, optional expression deltas and optional iris color."""
     root = Path(work).expanduser().resolve()
     geometry = _path(root, "consensus/face-v1.npz")
@@ -185,5 +209,7 @@ def load_bundle(work, controls=False, iris=False):
         expressions, eyes = _controls(root, geometry, vertices, triangles, uv)
     else:
         expressions, eyes = {}, _eyes(vertices, triangles, tiles)
+    textures = _maps(root, geometry, iris)
     return dict(vertices=vertices, triangles=triangles, uv=uv.clip(0, 1), tiles=tiles,
-                textures=_maps(root, geometry, iris), eyes=eyes, expressions=expressions)
+                textures=textures, eyes=eyes, expressions=expressions,
+                discs=_iris_layout(root, textures) if iris_detail else {})
