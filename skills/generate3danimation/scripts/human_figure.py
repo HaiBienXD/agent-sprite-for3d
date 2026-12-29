@@ -8,6 +8,7 @@ from mathutils import Vector
 
 from human_face import _smooth
 from human_hands import _paint
+from human_surface import cloth
 
 
 def controls(config):
@@ -195,7 +196,7 @@ def _trousers(tailor, body):
     bmesh.ops.delete(bm, geom=cut, context="VERTS")
     tone = _color(tailor, "leg.L", .703*hip, [.035, .04, .083])
     mesh.materials.clear()
-    mesh.materials.append(_paint("Riding silk", tuple(tone*.94), .04, .58))
+    mesh.materials.append(cloth(_paint("Riding silk", tuple(tone*.94), roughness=.58), tailor.surface))
     if tailor.design.get("attire"):
         from human_legwear import trousers
         trousers(tailor, bm, mesh, tone, hip, ankle)
@@ -264,7 +265,7 @@ def fit(tailor):
     options = tailor.design["anatomy"]
     points, faces, groups = _rest(tailor, options)
     # Keep the neckline continuous around the open top of the unitard.
-    outfit = _paint("Training silk", (.024, .037, .068), .035, .55)
+    outfit = cloth(_paint("Training silk", (.024, .037, .068), roughness=.55), tailor.surface)
     body = _surface("Body", points, faces, groups, tailor.rig,
                     [outfit], np.zeros(len(faces), dtype=np.int32))
     _trousers(tailor, body)

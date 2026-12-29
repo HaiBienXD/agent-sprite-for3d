@@ -49,7 +49,7 @@ class _Hands:
         self.faces.append(tuple(range(len(self.points)-sides, len(self.points))))
         self.materials.extend([material] * (2+(len(rows)-1)*sides))
 
-    def digit(self, side, digit, radius, rest, closed, toward):
+    def digit(self, side, digit, radius, rest, closed, toward, glove=None):
         """Build one continuous fleshy surface and its three-joint chain."""
         names = [f"{digit}.{n:02d}{side}" for n in range(1, 4)]
         self.chains.append((side, names, rest, closed, toward))
@@ -73,6 +73,16 @@ class _Hands:
                 pad = (.15 if j == 2 else .06) * sin(pi*t)
                 c = rest[j] + t*vector + v*r*pad
                 rows.append((c, u*r*width, -v*r*width*.94, weights))
+            if glove and not j:
+                # A cut-off finger with a rolled leather edge.
+                end = .80 if digit == "Thumb" else .60
+                cover = [(t, c, weights) for (t, _, _), (c, _, _, weights) in zip(samples, rows)]
+                sleeve = []
+                for t, swell in ((-.19,.98),(0,1.17),(.19,1.17),(.44,1.13),(end-.05,1.13),(end,1.15),(end+.02,1.02)):
+                    near = min(cover, key=lambda row: abs(row[0]-t))
+                    c = rest[0]+t*vector+v*r*.06*sin(pi*max(0., t))
+                    sleeve.append((c, u*r*swell, -v*r*swell*.96, near[2]))
+                glove.loft(sleeve, 0, 14)
             parent = name
         self.loft(rows, 0, 12)
         # Flush, curved, softly rounded nail plate on the distal phalanx.
@@ -118,10 +128,12 @@ class _Hands:
                                  [(hand,1.)]))
                 glove.loft(rows,mat,24)
             wrap([(-8,0,0,28,21),(10,0,0,32,22),(17,-2,0,35,22),
-                  (33,-4,0,41,21),(55,-3,-1,42,18),(72,0,-3,42,16),
-                  (78,-1,-3,41,16),(82,-3,-3,39,15)],0)
+                  (33,-4,0,41,21),(55,-3,-1,42.5,18.5),(72,0,-3,42.5,16.5),
+                  (82,-1,-3,42,15.5),(90,-3,-4,37,13.5),(97,-5,-4,28,10.5)],0)
+            # The leather also covers the pad at the base of the thumb.
+            wrap([(4,-10,9,8,6),(16,-14,11,14.5,10.5),(31,-19,13,17.5,11.5),
+                  (44,-21,12,17.5,9.5),(56,-18,10,12,7),(64,-15,9,5,4)],0)
             wrap([(3,0,0,32,23),(7,0,0,33,24),(10,0,0,33,24)],1)
-            wrap([(75,0,-3,42,17),(77,0,-3,42.5,17),(79,-1,-3,41,16)],1)
             # Two rows of stitches follow the back of the hand.
             for sign in (-1,1):
                 rows=[]
@@ -133,7 +145,7 @@ class _Hands:
         # opposition, placing the distal pad across the curled fingertips.
         rest = [point(14,-17,4), point(40,-41,18), point(59,-56,31), point(77,-64,43)]
         grip = [point(14,-17,4), point(34,-35,33), point(39,-28,59), point(49,-8,60)]
-        self.digit(side, "Thumb", 11.7*scale, rest, grip, across)
+        self.digit(side, "Thumb", 11.7*scale, rest, grip, across, glove)
         center_a, center_p = 73, 30
         for digit, w, a, r, lengths, fan in DIGITS:
             rest = [point(a,w,-4)]
@@ -149,7 +161,7 @@ class _Hands:
                 closed.append(point(x,w,z))
                 direction = (axis + across*fan + inward*(.035,.14,.26)[j]).normalized()
                 rest.append(rest[-1] + direction*scale*length)
-            self.digit(side, digit, r*scale, rest, closed, inward)
+            self.digit(side, digit, r*scale, rest, closed, inward, glove)
         return point(center_a, 0, center_p)
 
     def rig(self, obj):

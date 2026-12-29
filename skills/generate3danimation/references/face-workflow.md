@@ -68,7 +68,7 @@ Save this example as `../cast/design.json` after both optional stages. For geome
 
 - `work` resolves inside the design folder. Leave out `portrait`, `jaw`, `bridge`, `chin`, `cheeks`, `smile`, `tilt` and `eye_rig` when using `face`. Adjust `scale` from 0.75 to 1.25 and `offset` along Blender X, Y and Z by up to 0.10 m per axis to fit the neck and hair.
 - [face_bundle.py](../scripts/face_bundle.py) reads the neutral NPZ and automatically uses baked skin and eye maps from `textures/` when present. `iris` selects both adjusted maps in `iris_textures/`. `controls` loads `rig/head-controls.npz`. Both flags default to false. Keep maps, controls and receipts with the head that produced them.
-- `iris_detail` requires `iris` and a calibrated UV disc for each eye. It uses the measured color and radius to synthesize a pupil, iris fibers and the part hidden behind the eyelids. Leave it off to preserve the original eye textures. The source maps remain unchanged on disk.
+- `iris_detail` requires `iris` and a calibrated UV disc for each eye. It uses the measured color and radius to synthesize a pupil, iris fibers and the part hidden behind the eyelids. Set [`surface.iris_color`](humans.md#match-the-eyes-skin-and-cloth) when the blended views have dulled the measured color. Leave it off to preserve the original eye textures. The source maps remain unchanged on disk.
 - `neck_fit` shapes the lower neck to pass under a layered collar, narrows the body underneath and blends the neck between the Head and Chest bones. Leave it off to keep the full fitted neck patch. Both options default to false.
 
 ```sh

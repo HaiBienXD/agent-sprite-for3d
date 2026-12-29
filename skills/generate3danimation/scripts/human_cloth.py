@@ -6,6 +6,7 @@ from mathutils import Vector
 from human_body import _weight
 from human_hands import _paint
 from human_jewelry import _Ornament, _lotus
+from human_surface import cloth as _woven, floss
 
 
 def _cord(layer, path, radius, mat):
@@ -40,9 +41,10 @@ def _silk(tailor):
     if not hasattr(tailor, "brocade"):
         red = tailor.design["gem"][0] > tailor.design["gem"][2]
         base = (.215,.013,.028) if red else (.025,.069,.225)
-        tailor.brocade = _paint("Woven silk",base,.09,.44)
-        tailor.seam = _paint("Thread",(.81,.488,.157),.62,.365)
-        tailor.lining = _paint("Inner satin",(.04,.007,.013) if red else (.009,.019,.071),.06,.54)
+        tailor.brocade = _woven(_paint("Woven silk",base,roughness=.44), tailor.surface)
+        tailor.seam = floss(_paint("Thread",(.81,.488,.157),.62))
+        tailor.lining = _woven(_paint("Inner satin",(.04,.007,.013) if red else (.009,.019,.071),
+                                      roughness=.54), tailor.surface)
     return tailor.brocade
 
 

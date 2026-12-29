@@ -6,8 +6,8 @@ from mathutils import Vector
 
 from human_body import _weight
 from human_brocade import _silk
-from human_cloth import _cord
 from human_hands import _paint
+from human_surface import cloth, crystal
 
 
 class _Sash:
@@ -27,8 +27,9 @@ class _Sash:
         gem = np.array(tailor.design["gem"])
         tint = gem / max(.055, gem.max())
         base = (.016, .010, .013) if self.flame else (.011, .029, .104)
-        self.silk = _silk("Sash damask", np.array(base) + .038*gem)
-        self.fold = _paint("Folded sash", np.array(base)*1.7 + .046*tint, .12, .40)
+        self.silk = _silk("Sash damask", np.array(base) + .038*gem, tailor.surface)
+        self.fold = cloth(_paint("Folded sash", np.array(base)*1.7 + .046*tint, roughness=.40),
+                          tailor.surface)
         self.edge = _paint("Burnished rim", (1., .723, .362), .78, .23)
         self.bronze = _paint("Clasp recess", (.32, .116, .029), .73, .31)
         self.gold = tailor.gold
@@ -36,6 +37,10 @@ class _Sash:
         light = (.98, .105, .045) if self.flame else (.40, .92, 1.)
         self.light = _paint("Crystal crown", .32*tint+.68*np.array(light), .25, .19)
         self.dark = _paint("Crystal pavilion", .28*tint, .36, .19)
+        # Glassy petals, tinted by the gem from the root to the tip.
+        root, tip = ((.50*tint+.004, .15*tint) if self.flame else
+                     ([.24+.56*c**.5 for c in tint], .03+.56*tint))
+        self.petals = crystal(_paint("Clasp petal", tuple(tint), .12, .18), root, tip)
 
     def sample(self, angle, height, rise=0.):
         """Measure height on the torso and relief in millimetres."""
@@ -97,24 +102,26 @@ class _Sash:
         # dimensions are relative to its circumference and vertical span.
         return self.sample(x/127., .354+z/600., raised)
 
-    def petal(self, start, end, width, lift, fill, bend=0.):
-        """Seat a folded coloured insert inside a slightly wider gold bezel."""
+    def petal(self, start, end, width, lift, fill, bend=0., rim=True):
+        """Seat a folded, pointed insert inside a slightly wider gold bezel."""
         x, z = start
         w, h = end[0]-x, end[1]-z
         a = atan2(w, h)
-        for bezel in (True, False):
+        count = 15
+        for bezel in ((True, False) if rim else (False,)):
             rings = []
-            for i in range(11):
-                t = .1*i if bezel else .09*i+.05
+            for i in range(count):
+                t = i/(count-1) if bezel else .03+.93*i/(count-1)
                 arc = sin(pi*t)
-                r = width*(.018+.982*arc**.81)*(1. if bezel else .805)
-                center = lift+3.1*arc+(0 if bezel else 1.7)
+                r = width*max(.012, 1.93*(t+.012)**.62*(1-t)**.70)*(1. if bezel else .79)
+                center = lift+3.1*arc+(0 if bezel else 1.5)
                 row = []
                 for across, proud in ((0,1),(.73,.49),(1,0),(.81,-.44),
                                       (0,-.55),(-.81,-.44),(-1,0),(-.73,.49)):
                     u = bend*arc + across*r
-                    depth = center+proud*r*(.29 if bezel else .40)
-                    row.append(self.front(x+t*w+cos(a)*u, z+t*h-sin(a)*u, depth))
+                    depth = center+proud*r*(.20 if bezel else .30)
+                    p, skin, _ = self.front(x+t*w+cos(a)*u, z+t*h-sin(a)*u, depth)
+                    row.append((p, skin, (.5+.5*across, t)))
                 rings.append(row)
             self.layer.shell(rings, self.gold if bezel else fill)
 
@@ -151,62 +158,29 @@ class _Sash:
                 accent = self.stone
             self.layer.slots.append(self.layer.palette.index(accent))
 
-    def chain(self, side):
-        # Alternating oval links follow the natural sag between two pins.
-        def locate(t):
-            a = side*(.48+.94*t)
-            height = .357+.036*t-.058*sin(pi*t)
-            return self.sample(a, height, 10.5+2.5*sin(pi*t))
-
-        for j in range(19):
-            t = j/18
-            center, weights, uv = locate(t)
-            tangent = (locate(t+.01)[0]-locate(t-.01)[0]).normalized()
-            up = Vector((0,0,1))
-            sideward = tangent.cross(up).normalized()
-            across = sideward.cross(tangent).normalized()
-            v = (across + sideward*(.62 if j%2 else -.62)).normalized()
-            n = tangent.cross(v)
-            rings = []
-            for i in range(11):
-                a = i*tau/10
-                radial = tangent*cos(a) + v*sin(a)
-                p = center+.0048*cos(a)*tangent+.0027*sin(a)*v
-                rings.append([(p+.00083*(radial*cos(k*tau/5)-n*sin(k*tau/5)), weights, uv)
-                              for k in range(5)])
-            self.layer.shell(rings, self.edge, cap=False)
-        self.jewel(1.42*127*side, 23, 5.6, 11, 11.)
-
     def clasp(self):
-        # Two knotted cords loop back under the outstretched wings.
-        for side in (-1,1):
-            for sign in (-1,1):
-                thread = []
-                for j in range(41):
-                    a = tau*j/40
-                    p = self.front(side*(73+32*cos(a)), 4+sign*12*sin(2*a),
-                                   11+sign*2*cos(2*a)+sin(a))
-                    thread.append(p)
-                _cord(self.layer, thread, .00162, self.gold if sign>0 else self.edge)
-            self.chain(side)
-        # The two fan silhouettes share an inset, a central spine and a drop.
-        self.petal((0,-30), (0,54), 21, 10., self.dark)
-        for s in (-1,1):
-            if self.flame:
-                self.petal((26*s,-4), (91*s,18), 10, 12., self.edge, -4*s)
-                self.petal((14*s,-11), (67*s,38), 12, 14., self.bronze, 8*s)
-                self.petal((6*s,-18), (49*s,29), 14, 16., self.stone, -4*s)
-                self.petal((7*s,-13), (73*s,9), 10, 17., self.stone, 6*s)
-                self.petal((6*s,-16), (66*s,-16), 6, 16., self.edge, 5*s)
-            else:
-                self.petal((13*s,-10), (85*s,27), 10, 11., self.edge, -6*s)
-                self.petal((6*s,-19), (54*s,35), 16, 14., self.stone, 5*s)
-                self.petal((7*s,-19), (86*s,7), 13, 16., self.light, 6*s)
-                self.petal((5*s,-19), (71*s,-15), 9, 18., self.light, 4*s)
-        self.petal((0,-20), (0,43), 17, 18., self.stone if self.flame else self.light)
-        self.jewel(0, 0, 13, 23, 24.)
-        self.petal((0,-56), (0,-15), 13, 13., self.edge)
-        self.jewel(0, -35, 6.6, 14, 19., drop=True)
+        """An upright lotus over gilt sepals, with a pointed drop below."""
+        root = -30
+        for side in (-1, 1):
+            # Sepals spread along the sash. A second pair curls underneath.
+            self.petal((30*side,-2), (104*side,12), 9, 7., self.bronze, -5*side)
+            self.petal((26*side,-8), (92*side,31), 10, 8.5, self.edge, -7*side)
+            self.petal((14*side,-26), (72*side,-30), 8, 9., self.edge, 7*side)
+            for lift, angle, length, width in ((11., 74, 84, 14), (13., 49, 88, 17),
+                                               (15.5, 25, 90, 17)):
+                u, v = sin(angle*pi/180)*side, cos(angle*pi/180)
+                self.petal((4*side, root), (4*side+length*u, root+length*v), width, lift,
+                           self.petals, 3*side)
+        self.petal((0,root), (0,root+94), 18, 18., self.petals)
+        for side in (-1, 1):
+            # Shorter petals open in front of the stone's setting.
+            for lift, angle, length, width in ((19., 62, 55, 13), (21., 34, 56, 13)):
+                u, v = sin(angle*pi/180)*side, cos(angle*pi/180)
+                self.petal((2*side, root-3), (2*side+length*u, root-3+length*v), width, lift,
+                           self.petals, 2*side)
+        self.jewel(0, 0, 12, 25, 25.)
+        self.petal((0,-24), (0,-82), 13, 12., self.edge)
+        self.jewel(0, -45, 5.5, 12, 18., drop=True)
 
 
 def dress(tailor):

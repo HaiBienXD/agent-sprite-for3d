@@ -1,13 +1,14 @@
 """Surface-fitted jacquard, lapels and raised metallic thread for layered tunics."""
 from math import floor, pi, sin, tau
 
-import bpy
 from mathutils import Vector
 import numpy as np
 
 from human_body import _rounded
 from human_face import _linear
 from human_hands import _paint
+from human_motifs import Needlework, SWEEP, cloud, flame
+from human_surface import floss, stitch, textile
 
 
 def _color(tailor, area, height, fallback):
@@ -25,39 +26,22 @@ def _color(tailor, area, height, fallback):
     return np.clip(_linear(np.median(good, axis=0)), .004, .92)
 
 
-def _silk(name, base):
-    """Pack a small repeating damask swatch shared by both renderers."""
-    material = _paint(name, tuple(base), .07, .48)
-    nodes = material.node_tree.nodes
-    shader = nodes.get("Principled BSDF")
-    sheen = shader.inputs.get("Sheen Weight") or shader.inputs.get("Sheen")
-    if sheen is not None:
-        sheen.default_value = .115
-    size = 256
-    y, x = np.mgrid[:size, :size] * (tau/size)
+def _silk(name, base, opts):
+    """A small repeating damask, with the dye and weave visible in both renderers."""
+    size = 512
+    y, x = 2*np.mgrid[:size, :size] * (tau/size)
     flower = np.cos(3*x + .78*np.sin(2*y))*np.cos(3*y + .78*np.sin(2*x))
     petals = np.exp(-((np.cos(x)+np.cos(y)+.24*flower)/.18)**2)
     diamonds = np.cos(x-y)*np.cos(x+y)
-    weave = np.cos(71*x+57*y)*np.cos(23*x-34*y)
-    shade = 1 + .065*flower + .20*petals + .055*diamonds + .047*weave
-    linear = np.clip(shade[:, :, None]*base, 0, 1)
-    pixels = np.ones((size, size, 4), np.float32)
-    pixels[:, :, :3] = np.where(linear <= .0031308, 12.92*linear,
-                                1.055*linear**(1/2.4)-.055)
-    image = bpy.data.images.new(name + ".png", size, size, alpha=False)
-    image.pixels.foreach_set(pixels.ravel())
-    image.update()
-    image.pack()
-    swatch = nodes.new("ShaderNodeTexImage")
-    swatch.location = (-440, 230)
-    swatch.image = image
-    material.node_tree.links.new(swatch.outputs["Color"], shader.inputs["Base Color"])
-    nodes.active = swatch
-    return material
+    relief = .20*flower + .62*petals + .17*diamonds
+    shade = 1 + .045*flower + .085*petals + .04*diamonds
+    material = _paint(name, tuple(base), roughness=.48)
+    return textile(material, shade[:, :, None]*base, .7*relief, opts)
 
 
-class _Patch:
+class _Patch(Needlework):
     """Interpolate points and weights on the actual garment, including its folds."""
+    sewn = True
 
     def __init__(self, tailor, start, end, mat, side=None):
         self.layer = layer = tailor.coat
@@ -106,20 +90,24 @@ class _Patch:
         return point, normal, weights
 
     def stroke(self, knots, mat, width, taper=0., rise=.0013):
-        """A closed, ridged thread, with optional brush-shaped tapered tips."""
+        """A closed satin stitch or metal ridge, with optional brush-shaped tips."""
         path = [self.sample(x, y) for x, y in _rounded(knots, 6)]
         rings = []
         for i, (point, normal, weights) in enumerate(path):
             tangent = path[min(i+1, len(path)-1)][0]-path[max(0, i-1)][0]
             across = normal.cross(tangent).normalized()
             radius = width*.0005*max(.05, sin(pi*i/(len(path)-1)))**taper
-            center = point + rise*normal
+            edge, crown = 0., min(radius, .001)
+            if self.sewn:
+                # Turn the edges down into the cloth. A tube held above the
+                # surface reads as wire, however soft the thread shader is.
+                radius, edge, crown = .88*radius, .0008, min(.5*radius, .00042)
             ring = []
             for u, v in ((-1, 0), (0, -1), (1, 0), (.46, .63), (0, 1), (-.46, .63)):
-                p = center + radius*u*across + v*min(radius, .001)*normal
-                ring.append((p, weights, (0, 0)))
+                lift = rise + v*crown - (edge if v <= 0 else 0)
+                ring.append((point + radius*u*across + lift*normal, weights, (0, 0)))
             rings.append(ring)
-        self.layer.shell(rings, mat)
+        self.layer.shell(stitch(rings, (0., .5, 1., .73, .5, .27)), mat)
 
     def band(self, path, material, edging, height=.0015):
         """Lay a strip of bias-cut silk between two gold outlines."""
@@ -143,36 +131,11 @@ class _Patch:
             self.stroke([(row[edge], row[2]) for row in path], edging, 2.4, rise=height+.001)
 
 
-def _cloud(fabric, x, y, scale, metal, sign):
-    """A continuous ruyi outline with two inner curls and a wind tail."""
-    def line(points, weight):
-        fabric.stroke([(x+sign*u*scale, y+v*scale*.23) for u, v in points],
-                      metal, weight, .35)
-    line([(-.55,-.23),(-.33,-.12),(-.25,.015),(-.18,.11),(-.09,.1),
-          (.02,.19),(.14,.17),(.2,.10),(.30,.09),(.35,.01),(.31,-.06),
-          (.23,-.07),(.16,-.15),(.06,-.14),(-.01,-.09),(-.10,-.14),
-          (-.22,-.11),(-.28,-.04),(-.33,-.08),(-.45,-.12)], 3.3)
-    line([(-.16,.08),(-.03,.11),(.08,.06),(.08,0),(.02,-.03),(-.02,.005),(.01,.025)], 2.25)
-    line([(.22,-.07),(.28,0),(.25,.055),(.17,.06),(.14,.015)], 1.6)
-
-
-def _plume(fabric, x, y, scale, metal, sign=1):
-    """Swept feather barbs converge into a flame on the front of the robe."""
-    strokes = (
-        (8., [(-.35,0.),(-.21,.074),(-.11,.145),(.14,.206),(.41,.239),
-              (.53,.28),(.47,.319),(.36,.346),(.43,.394),(.45,.433)]),
-        (4., [(-.32,.006),(-.15,.1),(.03,.147),(.39,.189),(.53,.221)]),
-        (6., [(-.10,.143),(.13,.198),(.49,.23),(.63,.265),(.61,.31)]),
-        (4., [(.29,.229),(.43,.27),(.31,.302),(.19,.333),(.21,.383)]),
-        (3., [(.2,.215),(.27,.254),(.12,.295),(.10,.328)]),
-        (4., [(-.18,.084),(-.12,.163),(-.025,.22),(-.04,.261)]),
-        (3., [(-.24,.044),(-.24,.116),(-.3,.145),(-.31,.181)]),
-        (3., [(-.13,.078),(.04,.112),(.14,.115),(.25,.14)]),
-        (2., [(.45,.316),(.49,.349),(.56,.383),(.53,.427)]),
-        (2., [(.32,.267),(.18,.283),(.19,.31)]))
-    for width, knots in strokes:
-        fabric.stroke([(x+sign*u*scale, y+v*scale) for u, v in knots],
-                      metal, width*scale*1.24, .87)
+def _threads():
+    """Outline, core and padding threads that go with the main gold."""
+    return (floss(_paint("Bright floss", (1., .74, .31), .8), sewn=True),
+            floss(_paint("Outline floss", (.30, .085, .020), .6), sewn=True),
+            floss(_paint("Pearl floss", (.86, .94, 1.)), sewn=True))
 
 
 def dress(tailor):
@@ -189,11 +152,13 @@ def dress(tailor):
     arm = tailor.rig.data.bones["Forearm.L"]
     sleeve = _color(tailor, "arm.L", arm.head_local.z+.028, color)
     warm = tailor.design["gem"][0] > tailor.design["gem"][2]
-    flame = tailor.design["crown"] == "phoenix" or (tailor.design["crown"] == "none" and warm)
-    silk = _silk("Figured satin", color*.96)
-    sleeves = _silk("Sleeve damask", sleeve*.96)
-    facing = _silk("Folded silk", np.asarray(tailor.brocade.diffuse_color[:3])*.86)
-    edge = _paint("Raised gold thread", (.99,.625,.194), .58, .285)
+    flames = tailor.design["crown"] == "phoenix" or (tailor.design["crown"] == "none" and warm)
+    opts = tailor.surface
+    silk = _silk("Figured satin", color*.96, opts)
+    sleeves = _silk("Sleeve damask", sleeve*.96, opts)
+    facing = _silk("Folded silk", np.asarray(tailor.brocade.diffuse_color[:3])*.86, opts)
+    edge = floss(_paint("Raised gold thread", (.99,.625,.194), .58), sewn=True)
+    light, shade, pearl = tailor.threads = _threads()
     ground = _Patch(tailor, *caps[:2], silk)
     for sign in (-1, 1):
         side = [(.53,1.75,.419),(.58,1.76,.481),(.76,1.72,.559),
@@ -202,21 +167,21 @@ def dress(tailor):
                      for a,b,t in side], facing, tailor.seam)
     lapel = [(-.55,-.405,.417),(-.54,-.39,.511),(-.58,-.43,.618),
              (-.57,-.419,.693),(-.40,-.22,.757),(-.205,-.031,.81),(-.11,.019,.874)]
-    ground.band(lapel, facing if flame else silk, edge, .003)
-    if flame:
-        _plume(ground, .036,.437,.915, edge)
-        _plume(ground, -.81,.692,.35, edge, -1)
+    ground.band(lapel, facing if flames else silk, edge, .003)
+    if flames:
+        flame(ground, ground.place(-.30, .437, .225), .225, edge, light, shade, SWEEP)
+        flame(ground, ground.place(-.88, .66, .105, -1), .105, edge, light, shade)
     else:
-        _cloud(ground, -.006,.704,.903, edge, 1)
-        _cloud(ground, .29,.534,.863, edge, 1)
+        cloud(ground, ground.place(.02, .69, .125), .125, edge, pearl)
+        cloud(ground, ground.place(.36, .53, .115), .115, edge, pearl)
         ground.stroke([(-.09,.763),(.07,.786),(.47,.78),(.84,.732),(1.13,.703)],
                       edge, 4.5, .85)
     for sign, start in ((1, 2), (-1, 4)):
         patch = _Patch(tailor, caps[start], caps[start+1], sleeves, ".L" if sign>0 else ".R")
-        if flame:
-            _plume(patch, -.27*sign, .237, .49, edge, sign)
+        if flames:
+            flame(patch, patch.place(.25*sign, .66, .12, sign, up=-1), .12, edge, light, shade)
         else:
-            _cloud(patch, -.21*sign, .4, .98, tailor.seam, sign)
+            cloud(patch, patch.place(.25*sign, .40, .10, sign, up=-1), .10, edge, pearl)
         patch.stroke([(-1.23*sign,.185),(-1.11*sign,.309),(-1.22*sign,.48),
                       (-1.045*sign,.582),(-.73*sign,.673)], tailor.seam, 1.65, .4)
 
@@ -270,31 +235,27 @@ class _Panel(_Patch):
         return Vector(left*(1-u)+right*u), normal, list(weights.items())
 
 
-def _hem_cloud(fabric, edge, sign, width, metal, side):
-    """A cloud scroll with the wind tail angled toward the center of the skirt."""
-    def line(points, weight):
-        height = .51 if side else .183
-        fabric.stroke([(edge + sign*width*u, height+v) for u,v in points], metal, weight, .4)
-    line([(.49,-.09),(.336,-.054),(.27,.036),(.208,.104),(.137,.105),
-          (.097,.074),(.049,.062),(.029,.007),(.071,-.032),(.136,-.029),
-          (.168,-.066),(.225,-.068),(.285,-.032),(.281,.014),(.23,.037),
-          (.153,.03),(.13,.005),(.156,-.018),(.192,-.004)], 3.2)
-    line([(.071,-.03),(.074,.022),(.126,.061),(.19,.068),(.218,.051)], 1.7)
-    line([(.31,-.027),(.35,-.005),(.39,-.012),(.39,-.04),(.36,-.047)], 2.)
+def _hem_cloud(fabric, edge, sign, gold, satin, side):
+    """Clouds banked in the lower corner, with a smaller one drifting above."""
+    across, _ = fabric.measure(edge+.1*sign, .1)
+    step = sign/across.length
+    size = .092 if side else .066
+    x = edge+step*(.075 if side else .046)
+    cloud(fabric, fabric.place(x, .165, size, sign), size, gold, satin)
+    if side:
+        cloud(fabric, fabric.place(edge+step*.088, .57, .082, sign), .082, gold, satin)
+        cloud(fabric, fabric.place(edge+step*.205, .25, .074, -sign), .074, gold, satin)
 
 
-def _hem_flame(fabric, edge, sign, width, metal):
-    """Flame tongues follow each split, turning inward over the gold binding."""
-    strokes = (
-        (7.4, [(.07,.054),(.10,.15),(.21,.23),(.30,.32),(.23,.44),(.16,.56),
-               (.24,.66),(.20,.78)]),
-        (4.8, [(.07,.05),(.08,.22),(.21,.34),(.22,.41),(.15,.52),(.13,.64)]),
-        (4.3, [(.12,.15),(.23,.22),(.34,.25),(.38,.36),(.35,.45)]),
-        (3.4, [(.18,.52),(.24,.59),(.31,.65),(.32,.73)]),
-        (2.5, [(.24,.06),(.24,.11),(.18,.15)]))
-    for weight, path in strokes:
-        fabric.stroke([(edge + sign*width*x, y) for x,y in path], metal,
-                      weight, .76, rise=.00165)
+def _hem_flame(fabric, edge, sign, gold, light, shade, side):
+    """Flames climb from the hem beside each split, leaning into the panel."""
+    across, _ = fabric.measure(edge+.1*sign, .1)
+    step = sign/across.length
+    size = .172 if side else .150
+    x = edge+step*(.056 if side else .037)
+    flame(fabric, fabric.place(x, .11, size, sign), size, gold, light, shade)
+    if side:
+        flame(fabric, fabric.place(edge+step*.150, .10, .108, -sign), .108, gold, light, shade)
 
 
 def skirt(tailor):
@@ -308,21 +269,15 @@ def skirt(tailor):
     silk = next(m for m in layer.palette if m.name.startswith("Figured satin"))
     trim = next(m for m in layer.palette if m.name.startswith("Folded silk"))
     edge = next(m for m in layer.palette if m.name.startswith("Raised gold thread"))
+    light, shade, pearl = tailor.threads
     warm = tailor.design["gem"][0] > tailor.design["gem"][2]
-    flame = tailor.design["crown"] == "phoenix" or (tailor.design["crown"] == "none" and warm)
+    flames = tailor.design["crown"] == "phoenix" or (tailor.design["crown"] == "none" and warm)
     for idx, panel in enumerate((-1, 0, 1)):
         fabric = _Panel(layer, caps[2*idx], caps[2*idx+1], panel, silk, trim)
         for sign in ((panel,) if panel else (-1, 1)):
             origin = 0. if sign > 0 else 1.
-            width = .39 if panel else 1.
-            inset = origin+.028*sign*width
-            fabric.stroke([(inset, y/7) for y in range(8)], edge, 1.6, rise=.0014)
-            if flame:
-                _hem_flame(fabric, origin, sign, width, edge)
-            elif panel:
-                _hem_cloud(fabric, origin, sign, .48, edge, True)
-                fabric.stroke([(origin+sign*u, y) for u,y in
-                               ((.025,.16),(.074,.238),(.147,.272),(.211,.352),(.307,.278))],
-                              edge, 2.6, .72)
+            if flames:
+                _hem_flame(fabric, origin, sign, edge, light, shade, bool(panel))
             else:
-                _hem_cloud(fabric, origin, sign, 1., edge, False)
+                _hem_cloud(fabric, origin, sign, edge, pearl, bool(panel))
+        fabric.border(.0085, edge, sides=(panel >= 0, panel <= 0))

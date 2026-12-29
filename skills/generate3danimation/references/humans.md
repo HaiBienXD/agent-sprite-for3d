@@ -44,6 +44,7 @@ Use the actual reference to choose proportions and parts. A front-facing human t
 | `anatomy` | Optional object. Use `{}` for a continuous fitted adult training suit. Omitting it keeps the original sectional figure. |
 | `brocade` | Optional boolean. Fits dyed silk, raised trim and embroidered motifs to the tunic, sleeves and panels. Defaults to false. |
 | `attire` | Optional fitted martial robe. Use `{}` for automatic motif selection. Enables the adult body and brocade. Omit for the existing single-layer tunic workflow. |
+| `surface` | Optional object for iris color, eye reflections, skin detail and cloth weave. Omit for the defaults. See [materials](#match-the-eyes-skin-and-cloth). |
 | `build` | Width multiplier for trunk, limbs and garments from 0.85 to 1.18. Defaults to 1. |
 | `jaw`, `bridge` | Lower face width from 0.89 to 1.12 and nose projection from 0.85 to 1.15. Both default to 1. |
 
@@ -72,8 +73,9 @@ Use `attire` for a layered, cross-collar battle robe. Preserve the current head,
 | `motif` | `cloud` or `flame` | Embroidery, clasp, sleeve and greave decoration. Defaults to the crown style or the gem's dominant warm or cool tone. |
 | `folds` | 0–1.5 | Strength of the modeled fabric folds. Start at 1, lower for stiff fabric or raise for softer gathers. |
 | `train` | 0–1 | Back panel length as a fraction of hip height. Default 0.78. Use 0 to omit the two panels. |
+| `yoke` | Boolean | Contrast silk over the shoulders and upper chest, cut along the lapel. Defaults to false. Enable it only when the picture shows that second color. |
 
-The optional `armor`, `belt` and `gloves` switches remain independent. Edit `Collar`, `Tunic`, `Sleeves`, `Skirt` and `Train` separately. The woven pattern uses packed textures. The piping and raised embroidery share the garment's bone weights. Change the facing and trim materials to recolor the lining and thread independently.
+The optional `armor`, `belt` and `gloves` switches remain independent. Edit `Collar`, `Tunic`, `Sleeves`, `Skirt` and `Train` separately. The woven pattern and sewn thread use packed textures. The embroidery is filled, with a couched outline, and follows the folds and bone weights below it. Compare its size and placement with the picture at full-body distance first, then look for wire-like strands or cloth cutting through the thread up close. Change the facing and trim materials to recolor the lining and thread independently.
 
 In a duel add `--silk` to bind the long panels to `Robe.L`, `Robe.R`, `RobeTip.L` and `RobeTip.R`. The hem follows changes of speed and direction several frames after the waist. Without that flag the back panels follow the pelvis. The skirt follows the thighs. On a deep crouch or high kick adjust the keys for clearance. The motion is skeletal and does not solve cloth collisions.
 
@@ -118,9 +120,28 @@ Add this field inside the character's design object. Measure each image separate
 
 ## Articulated eyes or a fitted head
 
-- To change gaze in close-up, add `"eye_rig": true` to the design for that person. The generator cuts eyelid openings, adds a lash line and models two globes. The color comes from the area below the pupils. Keep this off for heavily stylized eyes or poor landmark fits. It defaults to false for compatibility.
+- To change gaze in close-up, add `"eye_rig": true` to the design for that person. The generator cuts eyelid openings, adds a lash line and models two globes. The color comes from the area below the pupils unless `surface.iris_color` is set. Keep this off for heavily stylized eyes or poor landmark fits. It defaults to false for compatibility.
 - To use an existing result from `face_workflow`, follow [the five-view guide](face-workflow.md). Set `"face": {"work":"head-a"}` for that character and omit `portrait`, `jaw`, `bridge`, `chin`, `cheeks`, `smile`, `tilt` and `eye_rig`. This replaces the entire procedural portrait with the fitted head and binds its eye surfaces. Add the optional iris or expression products only when present. In a duel each character can use a different route.
 - In either rigged case, `Eye.L` and `Eye.R` turn independently of `Head`. Local Z moves the gaze sideways and local X moves it vertically. Built-in solo clips include glances. Duel eyes follow the opposing character with limited travel. Custom motion JSON can supply its own eye rotations.
+
+## Match the eyes, skin and cloth
+
+Set `surface` last, once the face, body, hair and outfit are accepted. It changes materials only. Leave it out to start from the defaults, render one close-up in neutral light, then change one value at a time. Each character in a duel has its own settings.
+
+| Inside `surface` | Range | Default | When to change it |
+| --- | --- | --- | --- |
+| `iris_color` | Six hexadecimal sRGB digits | Sampled from the image | Set it when the sampled iris looks gray, too dark or the wrong hue. This is common after five views are blended. |
+| `catchlight` | 0–2 | 1 | Painted reflections in the eyes. Lower toward 0 when the scene lights already produce clear reflections. Raise slightly for flat game lighting or small eyes on screen. |
+| `skin_detail` | 0–2 | 1 | Pores, blush and soft light under the skin. Lower to about 0.4 for smooth painted or stylized art, or when the source already shows strong makeup and texture. Raise to about 1.3 for a realistic close-up that looks waxy. Blush grows with it, so stop before the cheeks read as makeup. |
+| `weave` | 0–2 | 1 | Thread relief and sheen on cloth. Lower for leather-like, plain or stiff fabric. Raise slightly when silk reads as flat plastic. |
+
+- To choose `iris_color`, zoom into the original artwork and sample the middle of the iris, away from the pupil, the dark outer ring, the lash shadow and any highlight. Take several pixels and use the median. If the eye is too small or blurred to read, choose from the visible hue and tell the user it is an estimate.
+- `iris_color` and `catchlight` need modeled irises, from `eye_rig` or a fitted head with `iris_detail`. A plain portrait keeps the eyes painted in the image.
+- Sample each new character from its own artwork. The colors in the example pair belong to those two faces.
+- The face, neck and hands share one skin tone. If a seam appears, correct the source colors or the head fit before changing `skin_detail`.
+- Embroidery and piping are shaded as thread. Armor, clasps and jewelry stay polished metal. `weave` does not affect them.
+
+Pores and blush on a fitted head, the weave of `brocade` or `attire` silk, sewn thread and the eyes are packed into textures and reach GLB. Light under the skin and the fine grain on hands, plain cloth, cords and procedural faces are Blender shader effects. They do not export. Judge a game asset from the GLB in the target engine, and a cinematic shot from a Cycles render.
 
 ## Choose an output
 

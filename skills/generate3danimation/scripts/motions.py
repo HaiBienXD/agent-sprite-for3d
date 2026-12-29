@@ -80,7 +80,7 @@ def _walk(leg, foot_pitch):
 
 def biped_spec(leg, foot_pitch=14):
     """Build a one-second walk cycle from the hip-to-ankle distance."""
-    return {"fps": 24, "clips": [_idle(), _walk(leg, foot_pitch), _wave()]}
+    return {"fps": 24, "clips": [_idle(), _walk(float(leg), foot_pitch), _wave()]}
 
 
 def demo_spec():

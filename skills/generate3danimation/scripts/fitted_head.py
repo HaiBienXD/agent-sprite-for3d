@@ -8,6 +8,7 @@ from mathutils import Vector
 from face_bundle import load_bundle
 import human_eyes
 import human_face
+import human_surface
 
 
 def _texture(path, reference, tile):
@@ -26,11 +27,12 @@ def _texture(path, reference, tile):
     return image
 
 
-def _iris_detail(image, disc):
+def _iris_detail(image, disc, opts):
     """Render radial pigment in the fitted eye's own calibrated UV space.
 
     An eyelid can cover most of the iris in all five views. Use the median
-    visible pigment to infer the hidden sector as the globe rotates.
+    visible pigment to infer the hidden sector as the globe rotates. Mixing
+    the views also darkens it, so keep the hue and restore a typical value.
     """
     w, h = image.size
     rgb = np.empty(w*h*4, np.float32)
@@ -40,21 +42,13 @@ def _iris_detail(image, disc):
     y, x = np.ogrid[:h, :w]
     x, y = ((x+.5)/w-u)/radius, ((y+.5)/h-v)/radius
     r = np.hypot(x, y)
-    a = np.arctan2(y, x)
     smooth = human_face._smooth
     sample = pixels[(r > .4) & (r < .84), :3]
     if not len(sample):
         raise ValueError("Iris calibration is smaller than the eye texture")
-    tint = np.median(sample, axis=0)
-    hue = np.clip(tint/(.001+tint.mean()), .35, 1.95)
-    color = np.clip(.41*hue**2.35, .16, .70)
-    fibres = (1 + .12*np.sin(59*a+4*r) + .07*np.sin(109*a-7*r)
-              + .08*np.sin(32*a+np.sin(7*a)*2+r*8))
-    iris = color*(fibres*(.92-.26*y))[:,:,None]
-    pupil = smooth((r-.355)/.055) * (1-.86*smooth((r-.79)/.18))
-    pigment = .038 + iris*pupil[:,:,None]
-    white = np.array((.91, .875, .86)) - .16*smooth((r-1.)/.86)[:,:,None]
-    eye = pigment + (white-pigment)*smooth((r-.973)/.055)[:,:,None]
+    tint = human_face._linear(np.median(sample, axis=0))
+    pigment = np.clip(tint*.135/max(.002, tint.mean()), .012, .42)
+    eye = human_surface.srgb(human_surface.eye(x, y, pigment, opts))
     blend = 1-smooth((r-1.42)/.78)
     pixels[:,:,:3] += (eye-pixels[:,:,:3])*blend[:,:,None]
     image.pixels.foreach_set(np.clip(rgb, 0, 1))
@@ -62,13 +56,14 @@ def _iris_detail(image, disc):
     image.pack()
 
 
-def _material(tile, path, skin, reference, disc):
+def _material(tile, path, skin, reference, disc, opts):
     if tile == 1001:
         name, rgba, rough = "Complexion", (*skin, 1), .56
     elif tile in (1002, 1004):
         name, rgba, rough = "Eye interior", (.73, .68, .62, 1), .28
     elif tile in (1003, 1005):
-        name, rgba, rough = "Cornea", (.96, .98, 1., .035), .08
+        # A pale shell scatters light over the pupil and turns it gray.
+        name, rgba, rough = "Cornea", (0., 0., 0., .035), .08
     elif tile == 1006:
         name, rgba, rough = "Teeth", (.65, .58, .48, 1), .33
     else:
@@ -90,11 +85,8 @@ def _material(tile, path, skin, reference, disc):
         node = nodes.new("ShaderNodeTexImage")
         node.image = _texture(path, reference, tile)
         if disc is not None:
-            _iris_detail(node.image, disc)
-            inputs["Roughness"].default_value = .14
-            if "Coat Weight" in inputs:
-                inputs["Coat Weight"].default_value = .42
-                inputs["Coat Roughness"].default_value = .075
+            _iris_detail(node.image, disc, opts)
+            human_surface.wet_eye(mat)
         node.extension = "EXTEND"
         node.location = (-480, 270)
         mat.node_tree.links.new(node.outputs["Color"], inputs["Base Color"])
@@ -124,7 +116,7 @@ def _align(eyes, fit, config):
     return center, target, transform, unit
 
 
-def _surface(bundle, xyz, fit, reference):
+def _surface(bundle, xyz, fit, reference, opts):
     mesh = bpy.data.meshes.new("Portrait")
     mesh.from_pydata(xyz.tolist(), [], bundle["triangles"].tolist())
     mesh.update()
@@ -134,7 +126,8 @@ def _surface(bundle, xyz, fit, reference):
     tiles, slots = np.unique(bundle["tiles"], return_inverse=True)
     for tile in tiles:
         path = bundle["textures"].get(int(tile))
-        mesh.materials.append(_material(int(tile), path, fit[4], reference, bundle["discs"].get(tile)))
+        mesh.materials.append(_material(int(tile), path, fit[4], reference,
+                                        bundle["discs"].get(tile), opts))
     mesh.polygons.foreach_set("material_index", slots.astype(np.int32).ravel())
     layer = mesh.uv_layers.new(name="Face")
     layer.data.foreach_set("uv", bundle["uv"].astype(np.float32).ravel())
@@ -224,8 +217,21 @@ def _match_skin(obj, bundle, blend, skin):
     shader.inputs["Roughness"].default_value = .56
 
 
-def build(rig, fit, config, reference, skin=None):
+def _complexion(obj, bundle, xyz, target, unit, opts):
+    """Shade the skin tile in the aligned frame, with the eye midpoint as origin."""
+    skin = bundle["tiles"] == 1001
+    local = (xyz-target)/unit
+    corners = local[bundle["triangles"][skin]].reshape(-1, 3)
+    # The teeth meet at the lip line whatever the length of the face.
+    teeth = local[np.unique(bundle["triangles"][bundle["tiles"] == 1006]), 2]
+    mouth = -float(np.median(teeth)) if len(teeth) else 2.28
+    human_surface.complexion(obj.data.materials[0], opts, unit,
+                             bundle["uv"][skin].reshape(-1, 2), corners, mouth)
+
+
+def build(rig, fit, config, reference, skin=None, surface=None):
     """Create a single skinned Portrait and return path-free source counts."""
+    opts = human_surface.controls(surface or {})
     bundle = load_bundle(config["work"], controls=config.get("controls", False),
                          iris=config.get("iris", False), iris_detail=config.get("iris_detail", False))
     center, target, transform, unit = _align(bundle["eyes"], fit, config)
@@ -233,7 +239,7 @@ def build(rig, fit, config, reference, skin=None):
     neck_fit = config.get("neck_fit", False)
     if neck_fit:
         blend = _seat_neck(xyz, rig, target, unit)
-    obj = _surface(bundle, xyz, fit, reference)
+    obj = _surface(bundle, xyz, fit, reference, opts)
     _bind(obj, rig, bundle, xyz, target, unit, fit)
     if neck_fit:
         _match_skin(obj, bundle, blend, skin)
@@ -247,6 +253,8 @@ def build(rig, fit, config, reference, skin=None):
                 head.remove(ids)
             else:
                 head.add(ids,1-float(level)/64,"REPLACE")
+    # Sample the bare neck first, then tint the character's own packed copy.
+    _complexion(obj, bundle, xyz, target, unit, opts)
     if bundle["expressions"]:
         if {"eyes_closed_l", "eyes_closed_r"}.issubset(bundle["expressions"]):
             rig["fitted_expressions"] = True

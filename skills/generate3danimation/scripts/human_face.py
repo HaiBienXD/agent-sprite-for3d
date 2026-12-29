@@ -6,6 +6,8 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import human_surface
+
 
 def _smooth(v):
     v = np.clip(v, 0, 1)
@@ -185,25 +187,18 @@ def _sculpt(ref, rig, fit):
     surface.polygons.foreach_set("use_smooth", [True]*len(faces))
     skin_mat = getattr(ref,"face_paint",ref.paint).copy()
     skin_mat.name = "Portrait skin"
-    shader = skin_mat.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Roughness"].default_value = .49 if sockets is not None else .56
-    sss = shader.inputs.get("Subsurface Weight") or shader.inputs.get("Subsurface")
-    if sss is not None and "Subsurface Scale" in shader.inputs:
-        sss.default_value = .145 if sockets is not None else .07
-        shader.inputs["Subsurface Scale"].default_value = .0025 if sockets is not None else .0014
-    surface.materials.append(skin_mat)
-    surface.materials.append(ref.rear)
-    eyes = skin_mat.copy()
-    eyes.name = "Tear film"
-    inputs = eyes.node_tree.nodes.get("Principled BSDF").inputs
-    inputs["Roughness"].default_value = .235
-    if "Subsurface Weight" in inputs:
-        inputs["Subsurface Weight"].default_value = 0
-    surface.materials.append(eyes)
-    lips = skin_mat.copy()
-    lips.name = "Lip satin"
-    lips.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = .366
-    surface.materials.append(lips)
+    # Split the painted eyes and lips off before adding pores. The original
+    # drawing stays untouched here, only the light response differs.
+    eyes, lips, rear = skin_mat.copy(), skin_mat.copy(), ref.rear.copy()
+    eyes.name, lips.name, rear.name = "Tear film", "Lip satin", "Portrait side"
+    eyes.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = .235
+    opts = design["surface"]
+    rough = .49 if sockets is not None else .56
+    human_surface.skin(skin_mat, opts, r, rough)
+    human_surface.skin(rear, opts, r, rough)
+    human_surface.skin(lips, opts, r, .366, mapped=True)
+    for mat in (skin_mat, rear, eyes, lips):
+        surface.materials.append(mat)
     # Sample original brow, eyes, nose and lips at the measured landmarks.
     # Limit lateral UVs at the jaw to stay inside the painted cheek.
     mid, row, unit, w, h = projection
@@ -274,7 +269,7 @@ def _sculpt(ref, rig, fit):
     return obj, (np.arange(n*m), x, t, d)
 
 
-def _ears(body, fit):
+def _ears(body, fit, opts):
     cx, eye, r, _, skin, _ = fit
     mesh = body.data
     slot = len(mesh.materials)
@@ -284,8 +279,7 @@ def _ears(body, fit):
         mat.diffuse_color = (*color, 1)
         shader = mat.node_tree.nodes.get("Principled BSDF")
         shader.inputs["Base Color"].default_value = mat.diffuse_color
-        shader.inputs["Roughness"].default_value = .59
-        mesh.materials.append(mat)
+        mesh.materials.append(human_surface.skin(mat, opts, r, .59))
     bm = bmesh.new()
     bm.from_mesh(mesh)
     deform = bm.verts.layers.deform.verify()
@@ -378,7 +372,7 @@ def build(ref, rig, fit):
     if sockets is not None:
         import human_eyes
         human_eyes.finish(ref, rig, fit, portrait, sockets)
-    _ears(portrait, fit)
+    _ears(portrait, fit, ref.design["surface"])
     return portrait
 
 

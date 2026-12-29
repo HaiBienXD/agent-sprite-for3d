@@ -1,5 +1,5 @@
 """Sculpted riding breeches and articulated greaves from the fitted leg lengths."""
-from math import cos, exp, pi, sin, tau
+from math import asin, cos, exp, pi, sin, tau
 
 import bmesh
 from mathutils import Vector
@@ -9,6 +9,8 @@ import numpy as np
 from human_body import _chain, _rounded
 from human_brocade import _color, _Patch
 from human_hands import _paint
+from human_motifs import flame, scroll
+from human_surface import floss
 
 
 def _palette(tailor):
@@ -29,6 +31,8 @@ def _palette(tailor):
 
 class _Greave(_Patch):
     """Place chased metal and stones in the same radial frame as the leather."""
+    sewn = False
+
     def __init__(self, tailor, side):
         bones = tailor.rig.data.bones
         self.layer = tailor.boots
@@ -42,18 +46,19 @@ class _Greave(_Patch):
         self.leather, self.plate, self.edge, self.glint = _palette(tailor)
         self.gold = tailor.gold
         self.gem = tailor.trim
+        self.rim = tailor.gold
         self.fire = tailor.design["attire"]["motif"] == "flame"
         # Heights from the floor, radii and heel setback in millimeters.
         # Dense knots through the instep preserve the arch as the foot bends.
         self.profile = np.asarray(list(_rounded([
-            (.019,53,127,-67), (.043,54,129,-68), (.062,51,124,-65),
-            (.072,49,117,-58), (.081,46,95,-40), (.096,44,70,-15),
-            (.119,42,55,0), (.149,42,53,4),
-            (self.ankle+.144*self.span,52,62,8),
-            (self.ankle+.258*self.span,68,80,16),
-            (self.ankle+.329*self.span,68,78,15),
-            (self.ankle+.397*self.span,62,71,8),
-            (self.ankle+.440*self.span,62,71,8)], 4))).T
+            (.016,52,126,-67), (.040,55,128,-68), (.056,53,123,-65),
+            (.068,48,114,-58), (.079,44,93,-40), (.095,41,69,-15),
+            (.119,40,54,0), (.149,41,52,4),
+            (self.ankle+.144*self.span,49,59,8),
+            (self.ankle+.258*self.span,63,75,16),
+            (self.ankle+.329*self.span,63,73,14),
+            (self.ankle+.397*self.span,59,68,8),
+            (self.ankle+.440*self.span,60,69,8)], 4))).T
 
     def sample(self, a, h, lift=0., size=None):
         z = self.height*h
@@ -64,8 +69,10 @@ class _Greave(_Patch):
             w, d, cy = size
         u, f = sin(a), cos(a)
         toe = max(0., 1-z/.112)
-        v = np.sign(u)*abs(u)**(1-.38*toe)
-        q = np.sign(f)*abs(f)**(1-.44*toe)
+        v = np.sign(u)*abs(u)**(1-.30*toe)
+        q = np.sign(f)*abs(f)**(1-.30*toe)
+        # Taper the front of the last to a soft almond point.
+        v *= 1-.30*toe*max(0., f)**3
         x = self.cx + .001*self.scale[0]*w*v
         y = .001*self.scale[1]*(cy-d*q)
         radial = Vector((u/w, -f/d, 0.)).normalized()
@@ -105,10 +112,10 @@ class _Greave(_Patch):
     def make(self, sole):
         # Outsole, a contrasting welt and a narrow burnished top edge.
         m = .001/self.height
-        self.skin([(m,0,52,125,-68), (5*m,0,56,131,-68), (12*m,0,56,131,-68),
-                   (20*m,0,55,130,-68), (25*m,0,54,129,-68)], sole, cap=True)
-        self.skin([(14*m,0,56,131,-68), (17*m,0,57,132,-68),
-                   (23*m,0,57,132,-68), (26*m,0,54,130,-68)], self.gold)
+        self.skin([(m,0,51,124,-68), (4*m,0,54,130,-68), (11*m,0,54,130,-68),
+                   (18*m,0,53,129,-68), (22*m,0,52,128,-68)], sole, cap=True)
+        self.skin([(12*m,0,54,130,-68), (13*m,0,55,131,-68),
+                   (17*m,0,55,131,-68), (18*m,0,52,129,-68)], self.gold)
         def crown(a):
             return .985 - .095*max(cos(a),0.)**4 + .01*abs(sin(a))
         def upper(a):
@@ -128,23 +135,28 @@ class _Greave(_Patch):
         self.stone(.897,.021,.046,5.)
         self.stone(.34,.015,.030,5.)
         for sign in (-1,1):
-            def scroll(path, width, metal=None, rise=.0038):
-                self.stroke([(sign*a,t) for a,t in path],
-                            metal or self.gold, width, .79, rise)
-            scroll([(0.,.775),(.12,.79),(.33,.84),(.48,.855),(.75,.866)], 6.6)
-            scroll([(0.,.39),(.21,.418),(.52,.48),(.86,.51),(1.37,.526),(1.89,.54)], 6.9)
-            scroll([(0.,.40),(.34,.41),(.65,.456),(1.06,.47)], 3.2)
-            scroll([(0.,.297),(.37,.344),(.64,.36),(.91,.32),(.98,.215)], 5.8)
+            def line(path, width, rise=.0038):
+                self.stroke([(sign*a,t) for a,t in path], self.gold, width, .79, rise)
+
             if self.fire:
-                scroll([(.02,.58),(.21,.654),(.58,.679),(.79,.743),(.74,.789)], 9.)
-                scroll([(.20,.65),(.41,.673),(.49,.708),(.45,.733),(.59,.76)], 5.)
-                scroll([(.08,.60),(.43,.646),(.69,.646),(.98,.71)], 5.6)
+                at = self.place(.92*sign, .445, .112, sign, -.12)
+                flame(self, at, .112, self.gold, self.rim, self.edge, rise=.0040)
             else:
-                scroll([(.03,.712),(.18,.765),(.52,.781),(.99,.816)], 5.6)
-                scroll([(.1,.356),(.32,.45),(.43,.524),(.34,.584),(.15,.617)], 5.)
-                scroll([(.18,.553),(.53,.591),(.67,.636),(.60,.666),(.47,.663),(.51,.641)], 4.5)
+                # Pale side panels curve in toward the spine below the calf.
+                waist = [(pi,.668),(2.2,.655),(1.55,.632),(.93,.565),(.60,.478),(.60,.425),(.86,.372)]
+                path = [(sign*a, t) for a,t in _rounded(waist, 6)]
+                def reach(t):
+                    # End at the lower seam of the plate, or meet at the back.
+                    s = min(1., max(0., (t-.305)/.26))
+                    return max(.9, 2*asin(s**(1/1.3)))
+                self.fill([((a, t), (sign*reach(t), t)) for a,t in path if abs(a) < reach(t)-.02],
+                          self.leather, .0042, .0002, 12)
+                self.tongue(path, [.0030]*len(path), self.gold, .0048, .0010, 2)
+                scroll(self, self.place(.10*sign, .575, .088, sign), .088, self.gold, .0040)
+            line([(0.,.297),(.37,.344),(.64,.36),(.91,.32),(.98,.215)], 5.8)
             # A fine outline traces the point of the toe.
-            scroll([(0.,.129),(.21,.111),(.45,.083),(.73,.064)], 4.8, rise=.0017)
+            line([(0.,.129),(.21,.111),(.45,.083),(.73,.064)], 4.8, .0017)
+        self.stroke([(0.,.30),(0.,.24),(0.,.18),(0.,.128)], self.gold, 5., .5, rise=.0017)
         # A spine along the back and a heel counter visible on the turntable.
         self.stroke([(pi,.18),(pi,.30),(pi,.50),(pi,.7),(pi,.972)],
                     self.edge, 7., .22, rise=.0028)
@@ -198,9 +210,10 @@ def trousers(tailor, bm, mesh, tone, hip, ankle):
         # Pull one diagonal fold up toward the outer seam. Shorter opposing
         # folds bunch against the top of the greave and behind the kneecap.
         knee = t-.51
-        crease = (.0031*sin(127*knee+4.95*u+19*y+.42*side)*exp(-((knee-.032*u)/.086)**2)
-                  + .0024*sin(162*knee-4.8*u+.7*side)*exp(-((knee+.057)/.059)**2)
-                  + .0018*cos(83*knee+4.1*u)*exp(-((knee-.119)/.153)**2))
+        pull = .3+.7*min(1., max(0., .5+.5*u))
+        crease = (.0036*pull*sin(74*knee+2.9*u+13*y+.42*side)*exp(-((knee-.03*u)/.072)**2)
+                  + .0024*(1.2-pull)*sin(97*knee-3.4*u+.7*side)*exp(-((knee+.058)/.052)**2)
+                  + .0013*cos(47*knee+3.1*u)*exp(-((knee-.119)/.153)**2))
         slack = .0069 + .0037*exp(-(knee/.12)**2)
         v.co += v.normal*float(slack+strength*crease)
         if t < .421:
@@ -212,7 +225,7 @@ def trousers(tailor, bm, mesh, tone, hip, ankle):
     mesh.materials.append(_paint("Seam piping", tuple(tone*.46), .05, .53))
     mesh.materials.append(_paint("Topstitch", tuple(tone*1.24+.022), .09, .44))
     if not fire:
-        mesh.materials.append(_paint("Thigh scroll", (.68,.414,.138), .46,.37))
+        mesh.materials.append(floss(_paint("Thigh scroll", (.68,.414,.138), .46)))
     for sign,cx in zip((-1,1),outer):
         def draw(knots, width, slot, steps=4):
             points = []
@@ -229,5 +242,5 @@ def trousers(tailor, bm, mesh, tone, hip, ankle):
                   (1.19+ofs,.72),(1.23+ofs,.87),(1.39+ofs,.975)], width, slot, 15)
         if not fire:
             draw([(.79,.61),(.98,.69),(.88,.731),(.57,.753),(.55,.788),(.84,.808),
-                  (1.02,.795),(1.,.772),(.82,.766),(.76,.78)],.0048,3)
-            draw([(.95,.694),(1.06,.74),(.88,.816),(.72,.89)],.0033,3)
+                  (1.02,.795),(1.,.772),(.82,.766),(.76,.78)],.0072,3)
+            draw([(.95,.694),(1.06,.74),(.88,.816),(.72,.89)],.0050,3)

@@ -6,41 +6,38 @@ as the fabric below it. Coordinates follow the wearer's local measurements.
 """
 from math import cos, pi, sin, tau
 
-import bpy
 import numpy as np
 from mathutils import Vector
 
 from human_body import _rounded, _weight
-from human_brocade import _Patch, _Panel, _color, _silk, _cloud, _hem_cloud, _hem_flame
+from human_brocade import _Patch, _Panel, _color, _silk, _threads, _hem_cloud, _hem_flame
 from human_cloth import _cloth, _silk as _lining
 from human_hands import _paint
+from human_motifs import RISING, SWEEP, cloud, flame
+from human_surface import floss, stitch, textile
 
 
 def controls(settings, design):
-    if not isinstance(settings, dict) or settings.keys() - {"motif", "folds", "train"}:
-        raise ValueError("Use an attire object with motif, folds and train")
+    if not isinstance(settings, dict) or settings.keys() - {"motif", "folds", "train", "yoke"}:
+        raise ValueError("Use an attire object with motif, folds, train and yoke")
     warm = int(design["gem"].lstrip("#")[:2], 16) > int(design["gem"][-2:], 16)
     fire = design["crown"] == "phoenix" or (design["crown"] == "none" and warm)
-    opts = {"motif": "flame" if fire else "cloud", "folds": 1., "train": .78, **settings}
+    opts = {"motif": "flame" if fire else "cloud", "folds": 1., "train": .78, "yoke": False, **settings}
     if opts["motif"] not in ("cloud", "flame"):
         raise ValueError("Use cloud or flame for attire.motif")
+    if type(opts["yoke"]) is not bool:
+        raise ValueError("Use a boolean for attire.yoke")
     for key, limit in (("folds", 1.5), ("train", 1.)):
         if type(opts[key]) not in (int, float) or not 0 <= opts[key] <= limit:
             raise ValueError(f"Use attire.{key} from 0 to {limit}")
     return opts
 
 
-def _jacquard(name, base, fire):
-    """A repeat of satin petals, with alternating warp and weft relief."""
-    mat = _paint(name, tuple(base), .058, .41)
-    nodes, links = mat.node_tree.nodes, mat.node_tree.links
-    shader = nodes["Principled BSDF"]
-    for key, value in (("Sheen Weight", .19), ("Sheen Roughness", .49),
-                       ("Anisotropic IOR Level", .23), ("Specular IOR Level", .34)):
-        if key in shader.inputs:
-            shader.inputs[key].default_value = value
+def _jacquard(name, base, fire, opts):
+    """A repeat of satin petals, raised over the twill of the ground cloth."""
     size = 512
-    y, x = np.mgrid[:size, :size]*tau/size
+    # Three repeats per tile keep the figure small beside the embroidery.
+    y, x = 3*np.mgrid[:size, :size]*tau/size
     if fire:
         x = x+.51*np.sin(2*y)+.16*np.sin(3*y)
     a, b = np.cos(x), np.cos(y)
@@ -50,40 +47,12 @@ def _jacquard(name, base, fire):
     curl = np.sin(4*x+1.7*np.sin(2*y))*np.sin(4*y+1.7*np.sin(2*x))
     bud = np.exp(-((abs(lattice)-.845+.085*curl)/.055)**2)
     jacquard = .53*line+.31*bud+.14*curl+.19*lattice
-    fibers = np.cos(121*x+2*np.sin(y))*np.cos(96*y)
-    height = jacquard + .115*fibers
-    linear = (1+.24*jacquard+.051*fibers)[:, :, None]*base
-    color = np.where(linear <= .0031308, 12.92*linear, 1.055*linear**(1/2.4)-.055)
-    dx = np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)
-    dy = np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)
-    normal = np.dstack((-.29*dx, -.32*dy, np.ones_like(height)))
-    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
-    for label, pixels, pos in (("Pattern", color, 235), ("Weave", .5+.5*normal, -120)):
-        image = bpy.data.images.new(name+" "+label+".png", size, size, alpha=False)
-        if label == "Weave":
-            image.colorspace_settings.name = "Non-Color"
-        rgba = np.ones((size, size, 4), np.float32)
-        rgba[:, :, :3] = pixels.clip(0, 1)
-        image.pixels.foreach_set(rgba.ravel())
-        image.update()
-        image.pack()
-        tex = nodes.new("ShaderNodeTexImage")
-        tex.location = (-645, pos)
-        tex.image = image
-        if label == "Pattern":
-            links.new(tex.outputs[0], shader.inputs["Base Color"])
-            pigment = tex
-        else:
-            relief = nodes.new("ShaderNodeNormalMap")
-            relief.location = (-290, -140)
-            links.new(tex.outputs[0], relief.inputs["Color"])
-            links.new(relief.outputs[0], shader.inputs["Normal"])
-    nodes.active = pigment
-    return mat
+    linear = (1+(.30 if fire else .15)*jacquard)[:, :, None]*base
+    return textile(_paint(name, tuple(base), roughness=.44), linear, (.8 if fire else .55)*jacquard, opts)
 
 
 class _Thread:
-    """Narrow satin stitches on a sampled patch, with a domed cross section."""
+    """Narrow satin stitches on a sampled patch, with a low, sewn-down crown."""
     def stroke(self, knots, mat, width, taper=0., rise=.0014):
         path = [self.sample(u, t) for u, t in _rounded(knots, 4)]
         rings = []
@@ -91,10 +60,12 @@ class _Thread:
             t = j/(len(path)-1)
             tangent = path[min(len(path)-1, j+1)][0]-path[max(j-1, 0)][0]
             across = n.cross(tangent).normalized()
-            r = .0005*width*max(.04, sin(pi*t))**taper
-            rings.append([(point+across*(k*r)+n*(rise+min(.00086, r)*h), skin, (k, t))
-                          for k, h in ((-1, 0), (0, -.8), (1, 0), (.27, 1), (-.48, .86))])
-        self.layer.shell(rings, mat)
+            r = .00044*width*max(.04, sin(pi*t))**taper
+            edge, crown = rise-.0009, rise+min(.00038, .55*r)
+            rings.append([(point+across*(k*r)+n*h, skin, None)
+                          for k, h in ((-1, edge), (0, edge-.0004), (1, edge),
+                                       (.55, crown-.0001), (-.55, crown))])
+        self.layer.shell(stitch(rings, (0., .5, 1., .78, .22)), mat)
 
 
 class _Bodice(_Thread, _Patch):
@@ -117,7 +88,7 @@ def _cord(layer, samples, radius, mat):
         b = tangent.cross(axis)
         rings.append([(p + radius*(axis*cos(k*tau/6)+b*sin(k*tau/6)), w, (0., 0.))
                       for k in range(6)])
-    layer.shell(rings, mat)
+    layer.shell(stitch(rings, [abs(k/3-1) for k in range(6)]), mat)
 
 
 def _binding(layer, grid, mat, trim, accent):
@@ -126,24 +97,33 @@ def _binding(layer, grid, mat, trim, accent):
         _cord(layer, [row[column] for row in grid], radius, color)
 
 
+def _wrap():
+    # Center, width and height of the upper leaf, from the sash to the neck.
+    return np.array(list(_rounded([
+        (-.47,.125,.426),(-.51,.120,.515),(-.545,.118,.60),(-.53,.122,.668),
+        (-.435,.132,.735),(-.265,.146,.795),(-.045,.180,.848),(.23,.262,.893)], 7)))
+
+
 def _crossed(t, patch, face, gold, straw):
     """Two bias-cut wraps. Turn each leaf up the neck and meet at the nape."""
-    for hand in (-1, 1):
+    wrap = _wrap()
+    for hand in (1, -1):
         grid = []
-        start = .426 if hand > 0 else .759
-        for center, width, h in _rounded([
-                (-.53,.191,.426),(-.56,.163,.515),(-.59,.153,.616),
-                (-.56,.171,.681),(-.413,.192,.745),(-.198,.192,.807),
-                (.033,.215,.854),(.23,.284,.893)], 7):
-            if h < start:
+        for center, width, h in wrap:
+            if h < (.426 if hand > 0 else .795):
                 continue
             row = []
             for k in range(13):
                 u = k/12
-                a = hand*(center+(u-.5)*width)
+                a = center+(u-.5)*width
+                if hand < 0:
+                    # Cut the lower leaf along the upper one, just inside its edge.
+                    cover = np.interp(h, wrap[:, 2], wrap[:, 0]+.5*wrap[:, 1])-.03
+                    a = max(a, -cover)
+                a *= hand
                 p, n, w = patch.sample(a, h)
-                lift = (.0049 if hand>0 else .002) + .0015*sin(pi*u)
-                lift += .00082*cos(4*pi*u)
+                # The lower leaf also has to clear the stitching underneath.
+                lift = (.0056 if hand>0 else .0034) + .0012*sin(pi*u)
                 row.append((p+n*lift, w, (u*.32, h*6)))
             grid.append(row)
         edge = grid[-1]
@@ -169,33 +149,26 @@ def _crossed(t, patch, face, gold, straw):
         _binding(t.lapels, grid, face, gold, straw)
 
 
-def _phoenix(patch, gold, straw, shadow):
-    """Long sweeping flight feathers terminating in a curled phoenix crest."""
-    paths = [
-        (14, [(-.33,.438),(-.27,.492),(-.06,.558),(.27,.605),(.46,.646),
-              (.42,.699),(.27,.728),(.20,.765),(.34,.797)]),
-        (8, [(-.27,.46),(-.31,.528),(-.17,.592),(.046,.621),(.21,.65),(.3,.69)]),
-        (6, [(-.17,.524),(.073,.56),(.36,.582),(.59,.623),(.66,.694)]),
-        (6, [(-.28,.467),(-.093,.505),(.15,.512),(.32,.551)]),
-        (6, [(.037,.58),(.10,.632),(.069,.689),(-.055,.726),(.005,.785)]),
-        (5, [(.184,.60),(.241,.636),(.20,.682),(.103,.711)]),
-        (4, [(.38,.631),(.521,.678),(.48,.738),(.61,.783)]),
-        (4, [(.255,.737),(.297,.763),(.446,.787),(.432,.835)]),
-        (3, [(.194,.759),(.158,.792),(.22,.827),(.165,.853)]),
-        (4, [(-.329,.483),(-.353,.55),(-.28,.598),(-.304,.65)]),
-        (4, [(.12,.561),(.45,.561),(.68,.585)]),
-        (5, [(-.70,.642),(-.71,.714),(-.594,.768),(-.51,.809),(-.61,.858)]),
-        (4, [(-.70,.705),(-.76,.773),(-.69,.84)]),
-        (3, [(-.775,.743),(-.894,.79),(-.86,.856)])]
-    for i, (width, knots) in enumerate(paths):
-        if i < 6:
-            patch.stroke(knots, shadow, width+2.4, .76, .0011)
-        patch.stroke(knots, gold if i%3 != 1 else straw, width, .83, .00195)
-        if i < 5:
-            patch.stroke([(x-.012, y+.002) for x,y in knots], straw, 1.4, .55, .0029)
+def _yoke(patch, face, gold):
+    """Contrast shoulder panels that end under the upper lapel."""
+    wrap = _wrap()[21:]
+    def leaf(a):
+        return np.interp(a, wrap[:, 0], wrap[:, 2])
+    seams = ([(-1.42,.838),(-1.24,.812),(-.98,.775),(-.70,.752),(-.47,.742)],
+             [(.0,.853),(.25,.843),(.50,.824),(.80,.808),(1.10,.812),(1.42,.838)])
+    for right, seam in enumerate(seams):
+        path = list(_rounded(seam, 8))
+        columns = [((a, h), (a, min(.933, leaf(a)) if right and a < .23 else .933))
+                   for a, h in path]
+        if not right:
+            # Above the crossing, the cut follows the leaf up to the neck.
+            columns += [((a, leaf(a)), (a, .933)) for a in np.linspace(-.44, .50, 18)]
+        patch.fill([(low, (top[0], max(top[1], low[1]+.001))) for low, top in columns],
+                   face, .0017, .0002, 12, repeat=.08)
+        patch.tongue(path, [.0027]*len(path), gold, .0026, .0006, 2)
 
 
-def _robe(t, coat, silk, face, gold, straw, shade, fire):
+def _robe(t, coat, silk, face, gold, straw, shade, pearl, fire):
     # Let the underskirt take over below the sash. This keeps the lower
     # edge of the inner bodice clear of the articulated front splits.
     pattern = [(.194, 160, 104, -2)] + coat[3:]
@@ -227,22 +200,19 @@ def _robe(t, coat, silk, face, gold, straw, shade, fire):
                       (1.30,.618),(1.467,.704))], straw, 1.5, .52, .0027)
         # Shoulder seams and the back darts visible beneath the hair.
         patch.stroke([(s*x, h) for x,h in ((1.15,.774),(.94,.829),(.85,.87),(.61,.914))],
-                     gold, 3.1, .35)
+                     gold, 3.1, .35, .0034 if t.attire["yoke"] else .0014)
         patch.stroke([(s*x, h) for x,h in ((2.49,.43),(2.34,.64),(2.08,.784),(2.17,.87))],
                      gold, 2.35, .25)
+    if t.attire["yoke"]:
+        _yoke(patch, face, gold)
     _crossed(t, patch, face, gold, straw)
     if fire:
-        _phoenix(patch, gold, straw, shade)
+        for x, h, size, sign, turn, shape in ((-.27,.432,.245,1,.24,SWEEP),
+                                              (-.90,.545,.118,-1,-.08,RISING)):
+            flame(patch, patch.place(x, h, size, sign, turn), size, gold, straw, shade, shape)
     else:
-        for a,h,scale,sign in ((-.035,.711,1.,1),(.344,.523,.913,1),
-                               (.604,.821,.63,1),(-.867,.794,.53,-1)):
-            _cloud(patch, a, h, scale, gold, sign)
-        for d in (0, .012):
-            patch.stroke([(-.064,.756+d),(.195,.787+d),(.45,.774+d),
-                          (.78,.722+d),(1.1,.705+d)], gold if not d else straw,
-                         5.4 if not d else 2.1, .84)
-        patch.stroke([(-.33,.564),(-.235,.579),(-.12,.608),(.029,.624),(.425,.61),
-                      (.69,.621),(.74,.652),(.66,.671),(.55,.655)], gold, 2.3, .59)
+        for x, h, size, sign in ((-.02,.690,.132,1), (.42,.528,.122,1)):
+            cloud(patch, patch.place(x, h, size, sign), size, gold, pearl)
 
 
 def _panel(layer, grid, side, silk, facing, gold):
@@ -268,7 +238,7 @@ def _panel(layer, grid, side, silk, facing, gold):
     return patch
 
 
-def _panels(t, silk, facing, gold, straw, fire):
+def _panels(t, silk, facing, gold, straw, shade, pearl, fire):
     """Flared, overlapping front and side gores with shaped hems."""
     hem = t.design["hem"]
     for side in (-1, 0, 1):
@@ -278,13 +248,15 @@ def _panels(t, silk, facing, gold, straw, fire):
             for u in np.linspace(0, 1, 41 if side else 25):
                 if side:
                     outer = u if side>0 else 1-u
-                    a = side*(.245+.248*h + outer*(pi-.217-.248*h))
+                    a = side*(.245+.235*h + outer*(pi-.217-.235*h))
                     drop = .075-.117*sin(pi*outer)+.074*outer**3
-                    gather = .041*cos(14*a+.73*h)+.018*sin(23*a-1.72*h)
+                    # Flat gores at the front, loosening into soft pleats behind.
+                    back = .22+.78*outer**1.6
+                    gather = back*(.026*cos(9*a+.73*h)+.009*sin(17*a-1.72*h))
                 else:
-                    a = (2*u-1)*(.29+.126*h)
+                    a = (2*u-1)*(.30+.068*h)
                     drop = .065-.102*abs(u-.5) if fire else .035-.061*(u-.5)**2
-                    gather = .024*cos(4*pi*u+.16*h)+.011*cos(9*pi*u-.4*h)
+                    gather = .007*cos(4*pi*u+.16*h)
                 z = .326 + (hem-.326)*h - h*h*drop
                 flare = h*h*(3-2*h)
                 wave = 1+t.attire["folds"]*gather*(.27+.73*flare)
@@ -303,40 +275,22 @@ def _panels(t, silk, facing, gold, straw, fire):
                 row.append((p, skin, (u, h)))
             grid.append(row)
         cloth = _panel(t.skirt, grid, side, silk, facing, gold)
+        cloth.border(.0088, gold)
         for s in ((side,) if side else (-1, 1)):
             edge = 0. if s > 0 else 1.
-            width = .39 if side else 1.
-            cloth.stroke([(edge+.033*width*s, y/8) for y in range(9)], straw, 1.7)
             if fire:
-                _hem_flame(cloth, edge, s, width, gold)
-                cloth.stroke([(edge+s*x*width, y) for x,y in
-                              ((.11,.11),(.28,.17),(.38,.23),(.448,.35),(.423,.43))],
-                             straw, 3.6, .87)
+                _hem_flame(cloth, edge, s, gold, straw, shade, bool(side))
             else:
-                _hem_cloud(cloth, edge, s, .474 if side else .94, gold, bool(side))
-                if side:
-                    cloth.stroke([(edge+s*x,y) for x,y in
-                                  ((.021,.115),(.079,.18),(.119,.266),(.208,.32),
-                                   (.279,.296),(.299,.22),(.235,.19),(.203,.239))],
-                                 gold, 3.8, .62)
-                    _hem_cloud(cloth, edge+s*.163, s, .371, straw, False)
-                else:
-                    cloth.stroke([(edge+s*x,y) for x,y in
-                                  ((.103,.225),(.216,.295),(.391,.317),(.485,.409))],
-                                 straw, 2.4, .62)
-        if side:
-            # Gilt border and a contrasting lining along the rear split.
-            edge = 1. if side>0 else 0.
-            cloth.stroke([(edge-.025*side,y/10) for y in range(11)], gold, 4.6)
+                _hem_cloud(cloth, edge, s, gold, pearl, bool(side))
 
 
-def _train(t, facing, gold, straw, fire):
+def _train(t, facing, gold, straw, shade, pearl, fire):
     """Two long pleated leaves, weighted to the existing paired robe pivots."""
     length = t.attire["train"]
     if not length:
         return
     height = t.hip.z
-    lining = _silk("Train lining", np.asarray(facing.diffuse_color[:3])*.56)
+    lining = _silk("Train lining", np.asarray(facing.diffuse_color[:3])*.56, t.surface)
     for side, suffix in ((1, ".L"), (-1, ".R")):
         grid = []
         for h in np.linspace(1., 0., 43):
@@ -369,17 +323,16 @@ def _train(t, facing, gold, straw, fire):
                 row.append((p, weights, (u, h)))
             grid.append(row)
         cloth = _panel(t.train, grid, side, facing, lining, gold)
-        for s in (-1, 1):
-            edge = 0. if s>0 else 1.
-            for inset, width, mat in ((.035, 3.5, gold), (.069, 1.6, straw)):
-                cloth.stroke([(edge+s*inset, y/18) for y in range(19)], mat, width)
+        cloth.border(.0105, gold)
+        # Keep the motifs between the pleats, clear of both bound edges.
+        motifs = (((.60,.05,.30,-1), (.25,.06,.19,1)) if fire else
+                  ((.40,.125,.128,1), (.58,.255,.104,-1), (.40,.365,.078,1)))
+        for x, h, size, s in motifs:
+            x = x if side > 0 else 1-x
             if fire:
-                _hem_flame(cloth, edge+s*.067, s, .92, gold)
+                flame(cloth, cloth.place(x, h, size, s*side), size, gold, straw, shade)
             else:
-                _hem_cloud(cloth, edge+s*.055, s, .79, gold, False)
-                cloth.stroke([(edge+s*x, y) for x,y in
-                              ((.127,.26),(.178,.334),(.349,.382),(.435,.45),
-                               (.32,.558),(.125,.622),(.124,.74))], straw, 4, .9)
+                cloud(cloth, cloth.level(x, h, size, s*side), size, gold, pearl, tail=h > .2 and size > .09)
 
 
 def dress(t, coat):
@@ -389,11 +342,10 @@ def dress(t, coat):
     color = _color(t, "body", t.hip.z+.64*t.height, t.design["gem"])
     # Normalize highlights on pale satin, preserve a deep dye in dark fabric.
     tint = color * (np.array([.92, .83, .88]) if fire else np.array([.96, .99, 1.04]))
-    silk = _jacquard("Silk jacquard", tint, fire)
-    facing = _silk("Contrast satin", np.asarray(t.brocade.diffuse_color[:3])*.68)
-    gold = _paint("Couched gold", (.94,.546,.137), .64, .30)
-    straw = _paint("Silk floss", (1.,.777,.389), .4, .33)
-    shadow = _paint("Antique gold", (.43,.146,.036), .62, .33)
-    _robe(t, coat, silk, facing, gold, straw, shadow, fire)
-    _panels(t, silk, facing, gold, straw, fire)
-    _train(t, facing, gold, straw, fire)
+    silk = _jacquard("Silk jacquard", tint, fire, t.surface)
+    facing = _silk("Contrast satin", np.asarray(t.brocade.diffuse_color[:3])*.68, t.surface)
+    gold = floss(_paint("Couched gold", (.98,.485,.075), .9), sewn=True, metal=.85)
+    straw, shade, pearl = _threads()
+    _robe(t, coat, silk, facing, gold, straw, shade, pearl, fire)
+    _panels(t, silk, facing, gold, straw, shade, pearl, fire)
+    _train(t, facing, gold, straw, shade, pearl, fire)

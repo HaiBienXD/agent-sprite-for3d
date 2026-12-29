@@ -9,6 +9,7 @@ import human_face
 import human_hair
 import human_hands
 import human_jewelry
+import human_surface
 from human_reference import Reference
 
 
@@ -31,7 +32,7 @@ def _design(ref, fit, options):
               "crown": "none", "earrings": False, "armor": False,
               "brocade": False, "anatomy": None, "groom": None, "attire": None,
               "belt": True, "hem": -.05, "build": 1.0, "gloves": False,
-              "jaw": 1., "bridge": 1., "eye_rig": False, "drape": None,
+              "jaw": 1., "bridge": 1., "eye_rig": False, "drape": None, "surface": {},
               "chin": 1., "cheeks": 1., "smile": 0., "tilt": 0.}
     if options:
         unknown = options.keys() - design.keys()
@@ -51,6 +52,7 @@ def _design(ref, fit, options):
         if design["hair"] == "none":
             raise ValueError("Select short, bun or loose hair to use a groom")
         design["groom"] = controls(design["groom"])
+    design["surface"] = human_surface.controls(design["surface"])
     for key in ("gem","hair_color"):
         if not isinstance(design[key],str) or not re.fullmatch("#?[A-Fa-f0-9]{6}",design[key]):
             raise ValueError(f"Use a six-digit sRGB hex code for {key}")
@@ -94,14 +96,17 @@ def make(path, depth, reference="reference", design=None, animate_hair=False):
     palette["neck_fit"] = bool(fitted and fitted.get("neck_fit"))
     tailor = human_body.Tailor(rig,ref,fit,palette,depth, silk=animate_hair)
     body = tailor.finish()
+    # Bare arms share the neck material. Separate hands keep their own.
+    palm = tailor.skin if design["anatomy"] else human_surface.skin(
+        human_hands._paint("Hands", fit[4]), design["surface"], fit[2], rough=.59)
     grip = human_hands.build(body, rig, fit[4], palette["gem"] if design["gloves"] else None,
-                             complexion=tailor.skin if design["anatomy"] else None)
+                             complexion=palm)
     if fitted:
         from fitted_head import build as attach_head
         # Do not leak a private work path into project receipts.
         for key in ("jaw","bridge","eye_rig","chin","cheeks","smile","tilt"):
             design.pop(key)
-        design["face"] = attach_head(rig,fit,fitted,reference,tailor.skin)
+        design["face"] = attach_head(rig,fit,fitted,reference,tailor.skin,design["surface"])
     else:
         ref.eye_rig = design["eye_rig"]
         human_face.build(ref,rig,fit)
@@ -111,6 +116,8 @@ def make(path, depth, reference="reference", design=None, animate_hair=False):
     human_jewelry.build(rig,fit,tuple(palette["gem"]),design["crown"],design["earrings"])
     bpy.context.view_layer.update()
     layers = [o for o in bpy.context.scene.objects if o.type=="MESH" and o.find_armature()==rig]
+    for obj in layers:
+        human_surface.metric(obj.data)
     info = {"image_size":list(ref.image.size), "separation":ref.method,
             "parts":[obj.name for obj in layers], "design":design, "depth":depth,
             "human":True, "vertices":sum(len(o.data.vertices) for o in layers)}
@@ -122,6 +129,19 @@ def pose(rig, frame):
     human_face.pose(rig, frame)
 
 
+def blink(rig, end, *starts):
+    """Lid keys for a clip that closes its eyes briefly at each given frame."""
+    upper, lower = (-.161,.067) if rig.get("sculpted_lids") else (-.348,.173)
+    bones = {}
+    for side in (".L", ".R"):
+        for part, delta in (("UpperLid", upper), ("LowerLid", lower)):
+            rows = [[0, 0, 0, 0]]
+            for start in starts:
+                rows += [[start-2, 0, 0, 0], [start, 0, rig["eye_unit"]*delta, 0], [start+3, 0, 0, 0]]
+            bones[part+side] = {"location": rows+[[end, 0, 0, 0]]}
+    return bones
+
+
 def gestures(rig, spec):
     """Add blinks and hand motion to the three built-in biped clips."""
     from math import degrees
@@ -131,13 +151,7 @@ def gestures(rig, spec):
         end = clip["frames"]
         bones = clip["bones"]
         if clip["name"] != "Walk":
-            blink = 8 if clip["name"] == "Wave" else 30
-            for side in (".L", ".R"):
-                upper, lower = (-.161,.067) if rig.get("sculpted_lids") else (-.348,.173)
-                for part, delta in (("UpperLid", upper), ("LowerLid", lower)):
-                    bones[part+side] = {"location": [
-                        [0, 0, 0, 0], [blink-2, 0, 0, 0], [blink, 0, rig["eye_unit"]*delta, 0],
-                        [blink+3, 0, 0, 0], [end, 0, 0, 0]]}
+            bones.update(blink(rig, end, 8 if clip["name"] == "Wave" else 30))
         if "Eye.L" in rig.data.bones:
             for side in (".L", ".R"):
                 glance = 1.7 if clip["name"] == "Walk" else 6.

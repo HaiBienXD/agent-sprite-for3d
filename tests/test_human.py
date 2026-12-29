@@ -166,6 +166,40 @@ class HumanPipeline(unittest.TestCase):
                         self.assertGreater(_distance(nearest(17), nearest(60), True), .1)
                         self.assertLess(_distance(nearest(17), nearest(82), True), .01)
 
+    def test_surface_settings_are_checked(self):
+        design = self.work / "design.json"
+        for surface in ({"gloss": 1}, {"weave": 2.5}, {"iris_color": "blue"}):
+            with self.subTest(surface=surface):
+                design.write_text(json.dumps({"surface": surface}))
+                error = cli(self.work, "image", PAIR[0], "--human", "--design", design,
+                            "--output-dir", "bad", failure=True)
+                self.assertIn("surface", error)
+                self.assertFalse((self.work / "bad").exists())
+
+    def test_invalid_attire_fails_before_blender(self):
+        design = self.work / "design.json"
+        for attire in ({"yoke": "blue"}, {"train": 2}, {"motif": "rose"}, {"hat": True}):
+            with self.subTest(attire=attire):
+                design.write_text(json.dumps({"attire": attire}))
+                error = cli(self.work, "image", PAIR[0], "--human", "--design", design,
+                            "--output-dir", "bad", failure=True)
+                self.assertIn("attire", error)
+                self.assertFalse((self.work / "bad").exists())
+
+    def test_woven_and_sewn_maps_reach_gltf(self):
+        design = self.work / "design.json"
+        design.write_text(json.dumps({"attire": {"motif": "cloud", "yoke": True}, "surface": {"weave": .8}}))
+        cli(self.work, "image", PAIR[0], "--human", "--design", design, "--output-dir", "dressed")
+        doc, _ = _read_glb(self.work / "dressed/animation.glb")
+        surfaces = {m["name"]: m for m in doc["materials"]}
+        for name in ("Silk jacquard", "Contrast satin", "Couched gold", "Sleeve floss"):
+            with self.subTest(material=name):
+                self.assertIn("normalTexture", surfaces[name])
+                self.assertIn("baseColorTexture", surfaces[name]["pbrMetallicRoughness"])
+                self.assertIn("metallicRoughnessTexture", surfaces[name]["pbrMetallicRoughness"])
+        # Bare skin has no unwrap, so its grain must not leave a stray map.
+        self.assertNotIn("normalTexture", surfaces["Skin"])
+
     def test_nonhuman_reference_does_not_silently_fall_back(self):
         error = cli(self.work, "image", EXAMPLES / "fin/fin.png", "--human", "--output-dir", "bad", failure=True)
         self.assertIn("separate limbs", error.lower())

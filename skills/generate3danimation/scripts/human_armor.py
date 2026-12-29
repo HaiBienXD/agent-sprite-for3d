@@ -4,25 +4,32 @@ from math import cos, pi, sin, tau
 from mathutils import Vector
 
 from human_hands import _paint
+from human_surface import crystal
 
 
 def _palette(tailor, fire):
-    gem = tailor.design["gem"]
+    gem = tuple(tailor.design["gem"])
+    peak = max(.05, max(gem))
+    hue = tuple(c/peak for c in gem)
     def tint(base, amount):
         return tuple(min(1., a + amount*b) for a,b in zip(base,gem))
     if fire:
-        face = tint((.067,.011,.013), .25)
+        face = tint((.115,.008,.011), .36)
         shadow = tint((.028,.007,.015), .072)
-        light = (.98,.585,.225)
+        petal = _paint("Lacquer petal", face, .35,.24)
     else:
-        face = tint((.40,.47,.56), .40)
+        # Frosted near the root, the gem's own color toward the tip.
+        face = tuple(.63+.10*c for c in hue)
         shadow = tint((.062,.111,.225), .14)
-        light = (.78,.89,.99)
+        root, tip = [.60+.34*c**.4 for c in hue], [.055+.50*c for c in hue]
+        petal = _paint("Crystal petal", tuple(.7*a+.3*b for a, b in zip(root, tip)), .10,.2)
+        if tailor.design.get("brocade") or tailor.design.get("attire"):
+            # The plain costume packs no maps of its own, so it keeps one tint.
+            petal = crystal(petal, root, tip)
     return (tailor.gold, tailor.trim, _paint("Gilded rim", (1,.72,.32), .72,.22),
             _paint("Recess", (.18,.058,.017), .64,.34),
-            _paint("Shoulder enamel", face, .47,.28),
-            _paint("Underwing", shadow, .43,.34),
-            _paint("Feather edge", light, .63,.23))
+            _paint("Shoulder enamel", face, .22,.30),
+            _paint("Underwing", shadow, .43,.34), petal)
 
 
 class _Guard:
@@ -39,15 +46,20 @@ class _Guard:
         self.scale = (.001*tailor.build*self.sign, .001*tailor.depth, .001*tailor.build)
         if not hasattr(tailor, "_pauldron_palette"):
             tailor._pauldron_palette = _palette(tailor, fire)
-        self.gold, self.gem, self.rim, self.etch, self.face, self.dark, self.light = tailor._pauldron_palette
+        self.gold, self.gem, self.rim_metal, self.etch, self.face, self.dark, self.petals = tailor._pauldron_palette
 
-    def shell(self, rings, mat, reverse=False):
+    def shell(self, rings, mat, reverse=False, across=None):
         rows = []
-        for ring in rings:
+        for i, ring in enumerate(rings):
+            uv = [(u, i/(len(rings)-1)) for u in across] if across else [(0,0)]*len(ring)
+            ring = list(zip(ring, uv))
             if (self.sign < 0) != reverse:
                 ring = reversed(ring)
-            rows.append([((self.origin.x+x*self.scale[0], self.origin.y+y*self.scale[1],
-                           self.origin.z+z*self.scale[2]), self.weights, (0,0)) for x,y,z in ring])
+            row = []
+            for p, at in ring:
+                offset = Vector([a*b for a, b in zip(p, self.scale)])
+                row.append((tuple(self.origin+offset), self.weights, at))
+            rows.append(row)
         self.layer.shell(rows, mat)
 
     def wire(self, path, mat, radius, normal):
@@ -61,25 +73,34 @@ class _Guard:
             rings.append([p + r*(cos(j*tau/6)*u+sin(j*tau/6)*v) for j in range(6)])
         self.shell(rings, mat)
 
-    def cap(self):
-        # A domed seat follows the upper deltoid. Its lower edge sweeps
-        # from the armpit into a small point on the outside of the arm.
+    def ring(self, t, w, depth, scallop=0):
+        # The lower edge sweeps from the armpit to a point outside the arm.
         outer = Vector((-self.axis.z,0,self.axis.x))
-        def ring(t, w, depth, scallop=0):
-            points = []
-            for j in range(48):
-                angle = j*tau/48
-                x,y = cos(angle),sin(angle)
-                length = t+scallop*(.58*x+.42*max(0,x)**12)
-                points.append(self.axis*length + outer*(w*x)+Vector((0,depth*y,0)))
-            return points
-        self.shell([ring(*p) for p in (
+        points = []
+        for j in range(48):
+            angle = j*tau/48
+            x,y = cos(angle),sin(angle)
+            length = t+scallop*(.58*x+.42*max(0,x)**12)
+            points.append(self.axis*length + outer*(w*x)+Vector((0,depth*y,0)))
+        return points
+
+    def rim(self, t, w, scallop, width, mat):
+        self.shell([self.ring(t+offset,w+bulge,w+bulge+1,scallop) for offset,bulge in
+                    ((-width,-3),(-width,.6),(0,1.4),(width,.5),(width,-3))], mat, True)
+
+    def cap(self):
+        # A domed seat follows the upper deltoid, over two articulated lames.
+        for t,w,scallop in ((82,66,31),(61,69.5,28)):
+            self.shell([self.ring(*p) for p in (
+                (t-46,w-3,w-2,scallop*.55),(t-24,w+1,w+2,scallop*.8),(t-3,w,w+1,scallop),
+                (t,w-1,w,scallop),(t,w-6,w-5,scallop),(t-30,w-8,w-7,scallop*.7))], self.face, True)
+            self.rim(t-1.5,w-.6,scallop,2.3,self.gold)
+        self.shell([self.ring(*p) for p in (
             (-71,8,9),(-66,30,32),(-54,47,51),(-38,59,63),(-18,69,72),
             (3,73,76,5),(20,72,74,11),(35,70,72,20),(39,69,70,24),
             (40,68,69,25),(40,62,62,25),(22,54,54))], self.dark, True)
-        for t,w,d,mat in ((38,70,2.1,self.gold),(31,71,.82,self.rim)):
-            self.shell([ring(t+offset,w+bulge,w+bulge+1,23) for offset,bulge in
-                        ((-d,-3),(-d,.6),(0,1.4),(d,.5),(d,-3))], mat, True)
+        self.rim(38,70,23,2.3,self.gold)
+        self.rim(31,71,23,.82,self.rim_metal)
 
     def pin(self, x,y,z,w,h,back=False):
         # Marquise-cut stone with its own bezel and a dark setting.
@@ -128,54 +149,80 @@ class _Guard:
         # A hairline of oxidized metal runs just inside the polished lip.
         for side in (-1,1):
             self.wire([point(i,side*.872,.116) for i in range(17)],self.etch,.68,normal)
-            self.wire([point(i,side*.953,.101) for i in range(17)],self.rim,.93,normal)
-        self.wire([point(i,0,.37) for i in range(17)],self.light,.9,normal)
+            self.wire([point(i,side*.953,.101) for i in range(17)],self.rim_metal,.93,normal)
+        self.wire([point(i,0,.37) for i in range(17)],self.rim_metal,.9,normal)
         if engraving:
             for side in (-1,1):
                 for start in (2,5):
                     vein = []
                     for i in range(8):
                         x = .63*(i/7)**1.62
-                        h = .37-.386*min(.5,x)-.16*max(0,x-.5)
+                        # Stay proud of the inset across the whole blade.
+                        h = .455-.40*min(.5,x)-.10*max(0,x-.5)
                         vein.append(point(i+start,side*x,h))
-                    self.wire(vein,self.rim,.68,normal)
+                    self.wire(vein,self.rim_metal,.95,normal)
+
+    def petal(self, points, radius, *, back=False, edged=False):
+        """A cupped lotus petal with a pointed tip and a thin polished edge."""
+        if back:
+            points = [(x*(1-.03*i),-y,z*(1-.05*i)) for i,(x,y,z) in enumerate(points)]
+        a,b,c,d = map(Vector,points)
+        face = Vector((.34,-1,0)).normalized()
+        if back:
+            face.y = -face.y
+        frame, count = [], 21
+        for i in range(count):
+            t = i/(count-1)
+            u = 1-t
+            p = a*u**3 + b*(3*u*u*t) + c*(3*u*t*t) + d*t**3
+            tangent = ((b-a)*u*u + (c-b)*(2*u*t) + (d-c)*t*t).normalized()
+            cross = tangent.cross(face).normalized()
+            if back:
+                cross = -cross
+            out = tangent.cross(cross).normalized()
+            if out.dot(face) < 0:
+                out = -out
+            w = radius*max(.012, 1.93*(t+.012)**.62*(1-t)**.70)
+            frame.append((p,cross*w,out*w))
+        xs = [1-k/5 for k in range(11)]
+        # Raised sides around a shallow bowl, folded along the midrib.
+        top = [(x, .30*abs(x)**2.2+.09*max(0.,1-abs(x)/.16)-.10) for x in xs]
+        section = top+[(x, h-.075) for x,h in reversed(top)]
+        rows = [[p+cross*x+out*h for x,h in section] for p,cross,out in frame]
+        self.shell(rows, self.petals, back, across=[.5+.5*x for x,_ in section])
+        if edged:
+            for side in (-1,1):
+                self.wire([p+side*cross+out*.18 for p,cross,out in frame], self.gold, 1.5, face)
 
     def lotus(self):
-        # White jade lotus. The outer tips peel away from the supporting cup.
-        self.feather([(7,0,69),(76,0,74),(75,0,19),(91,0,-19)],
-                     39,self.face,bridge=True,engraving=True)
+        # An open crystal lotus. Its petals fan from the armpit past the shoulder.
         for back in (False,True):
-            self.feather([(-39,-77,-21),(-8,-95,-43),(53,-87,-50),(96,-35,-31)],
-                         20,self.face,back=back)
-            self.feather([(-36,-74,-16),(23,-84,-27),(50,-73,38),(88,-25,53)],
-                         25,self.face,back=back,engraving=True)
-            self.feather([(-43,-79,-17),(-10,-88,31),(28,-51,53),(33,-11,111)],
-                         23,self.face,back=back,engraving=True)
-            self.feather([(-50,-83,-20),(-66,-94,15),(-36,-81,48),(-32,-56,78)],
-                         15,self.light,back=back)
-            self.feather([(-49,-83,-21),(-22,-98,-16),(11,-85,-3),(27,-82,14)],
-                         10,self.dark,back=back)
-            self.pin(-43,-88,-17,10,16,back)
+            for edged, radius, points in (
+                    (True, 28, [(-34,-66,-6),(-14,-78,42),(6,-58,84),(28,-30,142)]),
+                    (False,27, [(-30,-72,-10),(12,-92,24),(48,-70,62),(98,-34,104)]),
+                    (True, 26, [(-32,-74,-22),(14,-94,-28),(62,-74,-22),(118,-34,-34)]),
+                    (False,27, [(-30,-78,-16),(14,-102,2),(62,-84,18),(122,-40,32)]),
+                    (False,21, [(-40,-80,-14),(-40,-98,18),(-28,-88,46),(-16,-66,84)]),
+                    (False,16, [(-36,-86,-18),(-10,-106,2),(12,-102,24),(34,-88,46)])):
+                self.petal(points,radius,back=back,edged=edged)
+            self.pin(-37,-92,-20,11,17,back)
 
     def phoenix(self):
-        # Vermilion lacquer. Narrow gold flight feathers fold below a tall
-        # curling crest, exposing the dark backing between the layers.
-        self.feather([(12,0,62),(76,0,86),(89,0,15),(100,0,-39)],
-                     36,self.face,bridge=True,engraving=True)
+        # A sculpted gold saddle. The crest flares over the shoulder and
+        # two long flames sweep around inlaid lacquer and cabochons.
+        self.feather([(-26,0,64),(34,0,96),(78,0,60),(116,0,104)],
+                     44,self.face,bridge=True,engraving=True)
         for back in (False,True):
-            self.feather([(-31,-80,-6),(11,-90,-12),(53,-74,-49),(80,-39,-56)],
-                         19,self.dark,back=back)
-            self.feather([(-18,-81,23),(12,-97,-3),(59,-87,-41),(96,-31,-34)],
-                         16,self.gold,back=back)
-            self.feather([(-15,-78,21),(18,-93,15),(56,-55,-5),(98,-21,6)],
-                         25,self.face,back=back,engraving=True)
-            self.feather([(-42,-77,5),(-10,-85,47),(51,-59,30),(32,-30,94)],
-                         19,self.face,back=back)
-            self.feather([(-29,-83,21),(-2,-98,6),(28,-77,71),(64,-52,63)],
-                         13,self.gold,back=back)
-            self.feather([(-58,-73,14),(-24,-94,-13),(-5,-95,41),(-27,-72,72)],
+            self.feather([(-46,-64,34),(6,-104,34),(58,-86,4),(112,-32,-46)],
+                         31,self.face,back=back,engraving=True)
+            self.feather([(-50,-66,44),(-14,-92,66),(36,-74,70),(84,-30,98)],
+                         15,self.gold,back=back)
+            self.feather([(-56,-68,38),(-32,-100,-4),(24,-104,-34),(84,-52,-62)],
                          14,self.gold,back=back)
-            self.pin(13,-90,30,14,19,back)
+            self.feather([(-52,-72,30),(-56,-88,2),(-46,-90,-24),(-22,-88,-44)],
+                         10,self.gold,back=back)
+            self.pin(2,-101,28,13,19,back)
+            self.pin(52,-92,2,8,12,back)
 
 
 def pauldrons(tailor, side):

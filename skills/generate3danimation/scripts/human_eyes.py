@@ -97,7 +97,7 @@ def _iris_color(ref, fit, sign):
 def _globe(rig, ref, fit, side, sign, center):
     """Color the globe in local space, with a pupil, radial fibers and limbal ring."""
     from image_mesh import _back_material
-    from human_face import _smooth
+    import human_surface
     unit = fit[2]
     pigment = _iris_color(ref,fit,sign)
     label = "Globe"+side
@@ -130,26 +130,16 @@ def _globe(rig, ref, fit, side, sign, center):
     bpy.context.scene.collection.objects.link(obj)
     mat = _back_material()
     mat.name = "Iris"+side
-    inputs = mat.node_tree.nodes.get("Principled BSDF").inputs
-    inputs["Roughness"].default_value = .207
+    human_surface.wet_eye(mat)
     mesh.materials.append(mat)
+    # Polar angle from the visual axis, in iris radii. The value keeps rising
+    # over the back of the globe, so the pattern cannot repeat at the far pole.
     radial = angle/.337
-    fiber = 1+.17*np.sin(39*phi+radial)+.12*np.cos(23*phi-2*radial)+.08*np.cos(71*phi)
-    iris = pigment[None,:] * (fiber*(1.1-.35*np.sin(phi)))[:,None]
-    iris *= (1-.92*_smooth((radial-.66)/.30))[:,None]
-    pupil = np.array((.006,.004,.007))
-    iris = pupil+_smooth((radial-.355)/.09)[:,None]*(iris-pupil)
-    white = np.array((.41,.338,.319))
-    iris += _smooth((radial-.95)/.085)[:,None]*(white-iris)
-    # A falloff toward the limbus and upper lid gives the eye a wet edge
-    # even under the flat ambient lighting common to game previews.
-    shade = .20+.80*_smooth((.067-z-.14*abs(x)+sign*.085*x)/.196)
-    iris *= (shade*(1-.46*_smooth((abs(x)-.15)/.31)))[:,None]
-    for dx,dz,strength,size in ((-.059,.021,1.24,.017),(-.018,.025,.46,.010)):
-        glint = np.exp(-((x-dx)**2+(z-dz)**2)/size**2)*(angle<.2)
-        iris += (strength*glint)[:,None]
+    opts = ref.design["surface"]
+    iris = human_surface.eye(np.r_[radial*np.cos(phi), 0., 9.],
+                             np.r_[radial*np.sin(phi), 0., 0.], pigment, opts)
     colors = np.ones((len(points),4),np.float32)
-    colors[:,:3] = np.vstack((iris,pupil*.58,white))
+    colors[:,:3] = iris.clip(0, 1)
     mesh.color_attributes.new(name="Rear",type="FLOAT_COLOR",domain="POINT").data.foreach_set(
         "color",colors.ravel())
     obj.vertex_groups.new(name="Eye"+side).add(list(range(len(points))),1.,"REPLACE")

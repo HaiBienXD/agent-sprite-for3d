@@ -11,6 +11,7 @@ import numpy as np
 from mathutils import Vector
 
 from human_hands import _paint
+import human_surface
 
 
 def _weight(first, second, q):
@@ -115,8 +116,10 @@ class Tailor:
             # The shoulder joints may sit inside a very narrow pair of
             # painted plates. Size the coat from the torso as well.
             self.scale = self.build*(.8+.2*self.width)
-        self.skin = _paint("Skin",tuple(fit[4]))
-        self.base = _paint("Foundation suit", (.042,.052,.084), .05,.54)
+        self.surface = design["surface"]
+        self.skin = human_surface.skin(_paint("Skin",tuple(fit[4])), self.surface, fit[2])
+        self.base = human_surface.cloth(
+            _paint("Foundation suit", (.042,.052,.084), roughness=.54), self.surface)
         self.gold = _paint("Warm filigree", (.95,.55,.16), .77,.24)
         self.trim = _paint("Enamel",design["gem"],.38,.28)
         self.leather = _paint("Boot soles",(.023,.016,.027),.17)
@@ -410,6 +413,19 @@ class Tailor:
             cover(self.boots,[toe(z-.005,w,d,c),toe(z,w+2,d+2,c),toe(z+.006,w,d,c)],
                   self.gold,smooth=False)
 
+    def weave(self):
+        """Give tunic and trousers cut from the drawing their own cloth finish.
+
+        The face, boots and bracers keep the original paint material.
+        """
+        paint, woven = self.ref.paint, None
+        for layer in (self.coat, self.pants):
+            if paint in layer.palette:
+                if woven is None:
+                    woven = human_surface.cloth(paint.copy(), self.surface)
+                    woven.name = "Character cloth"
+                layer.palette[layer.palette.index(paint)] = woven
+
     def finish(self):
         self.torso()
         for side in (".L",".R"):
@@ -424,6 +440,7 @@ class Tailor:
             fitted = fit(self)
         else:
             fitted = None
+        self.weave()
         for layer in (self.coat, self.pants, self.cuffs, self.boots, self.armor, self.belt,
                       self.lapels, self.sleeves, self.skirt, self.train):
             if layer.points:

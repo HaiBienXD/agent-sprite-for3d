@@ -5,8 +5,10 @@ from math import cos, exp, floor, pi, sin, tau
 from mathutils import Vector
 
 from human_body import _chain, _rounded
-from human_brocade import _color, _silk
+from human_brocade import _color, _silk, _threads
 from human_hands import _paint
+from human_motifs import Needlework, RISING, cloud, flame, scroll
+from human_surface import floss, stitch
 
 
 def _palette(tailor, flame):
@@ -17,19 +19,20 @@ def _palette(tailor, flame):
         leather = _color(tailor, "arm.L", at.z, cloth)
         shade = (.028, .016, .024) if flame else (.018, .057, .203)
         enamel = tuple(.8*s + .2*min(c, .38) for s, c in zip(shade, leather))
-        foil = (.32, .066, .027) if flame else (.175, .336, .568)
         tailor._sleeve_paints = (
-            _silk("Gathered silk", cloth*.91),
+            _silk("Gathered silk", cloth*.91, tailor.surface),
             _paint("Vambrace lacquer", enamel, .31, .34),
-            _paint("Cloisonné", foil, .45, .3),
             _paint("Raised gilt", (1., .714, .309), .73, .26),
             _paint("Chased recess", (.109, .049, .026), .56, .39),
+            floss(_paint("Sleeve floss", (.98, .485, .075), .9), sewn=True, metal=.85),
         )
+        tailor._sleeve_paints += _threads()
     return tailor._sleeve_paints
 
 
-class _Cut:
+class _Cut(Needlework):
     """Coordinates run from the front around the outside, then to the wrist."""
+    sewn = False
 
     def __init__(self, arm, layer, material, rows, sectors, shape):
         self.layer = layer
@@ -73,8 +76,11 @@ class _Cut:
                 weights[bone] = weights.get(bone, 0.)+amount*weight
         return left.lerp(right, g), normal, list(weights.items())
 
+    def sample(self, angle, length):
+        return self.at(angle, min(self.rows[-1], max(self.rows[0], length)))
+
     def stroke(self, knots, mat, width, taper=.7, lift=.0013):
-        """Raised brush strokes with a narrow edge and a convex crown."""
+        """Brush strokes, chased in relief on a vambrace or sewn flat into silk."""
         path = [self.at(a, t) for a, t in _rounded(knots, 4)]
         strips = []
         for i, (point, normal, weights) in enumerate(path):
@@ -82,9 +88,13 @@ class _Cut:
             across = normal.cross(tangent).normalized()
             w = width*.0005*max(.042, sin(pi*i/(len(path)-1)))**taper
             crest = min(w, .0012)
-            strips.append([(point + normal*(lift+crest*y) + across*(w*x), weights, (0, 0))
+            edge = 0.
+            if self.sewn:
+                w, crest, edge = .88*w, min(.5*w, .0004), .0008
+            strips.append([(point + normal*(lift+crest*y-(edge if y <= 0 else 0)) + across*(w*x),
+                            weights, (0, 0))
                            for x, y in ((-1,0), (0,-1), (1,0), (.55,.76), (0,1), (-.55,.76))])
-        self.layer.shell(strips, mat)
+        self.layer.shell(stitch(strips, (0., .5, 1., .78, .5, .22)), mat)
 
     def rim(self, center, width, height, metal):
         rings = []
@@ -96,18 +106,18 @@ class _Cut:
             rings.append(ring)
         self.wrap(rings, metal)
 
-    def jewel(self, x, t, frame, recess, gem):
+    def jewel(self, x, t, frame, recess, gem, size=1.):
         # Each tier follows the curved plate. A recessed channel separates
         # the cut facets from the gold bezel.
         contour = ((0,-1), (.74,-.27), (1,0), (.74,.27), (0,1),
                    (-.74,.27), (-1,0), (-.74,-.27))
-        for mat, size, base in ((frame, 1., .002), (recess, .82, .004),
+        for mat, tier, base in ((frame, 1., .002), (recess, .82, .004),
                                 (gem, .68, .006)):
             rings = []
             for rise, scale in ((-.003,.97), (0,1.), (.002,.87), (.004,.45)):
                 ring = []
                 for u, v in contour:
-                    p, n, w = self.at(x+u*.246*size*scale, t+v*.123*size*scale)
+                    p, n, w = self.sample(x+u*.246*size*tier*scale, t+v*.123*size*tier*scale)
                     ring.append((p+n*(base+rise), w, (0, 0)))
                 rings.append(ring)
             self.wrap(rings, mat)
@@ -140,13 +150,17 @@ class _Arm:
             w, d, offset = profile[t]
             bend = t-self.elbow
             pinch = bend + .029*sin(a+.36) + .016*cos(a*2.-.25)
-            pleat = (3.7*sin(118*pinch) + 1.45*sin(212*pinch+1.4))
-            pleat *= exp(-(bend/.091)**2)*(.83+.17*cos(a))
-            pleat += 2.5*sin(129*t-1.18*cos(a))*exp(-((t-.66)/.047)**2)
+            # Folds converge on the inside of the elbow and fade around the back.
+            inside = (.5+.5*cos(a+.35))**1.4
+            pleat = 3.1*sin(83*pinch+1.9*sin(a)) + 1.3*sin(151*pinch-2.3*sin(a)+1.4)
+            pleat *= exp(-(bend/(.05+.05*inside))**2)*(.16+.84*inside)
+            pleat += 1.5*sin(88*t-2.6*cos(a+.6))*exp(-((t-.655)/.05)**2)*(.45+.55*sin(a)**2)
             pleat += (1.75*cos(6*a+4*t) + 1.3*sin(37*t+3*a))*exp(-((t-.25)/.225)**2)
             return t, w+pleat*self.folds, d+pleat*self.folds, offset
 
-        return _Cut(self, layer, silk, list(profile), 36, shape)
+        cut = _Cut(self, layer, silk, list(profile), 36, shape)
+        cut.sewn = True
+        return cut
 
     def guard(self, layer, lacquer):
         sections = [(0.,58,65), (.04,58,65), (.12,55,62), (.27,51,57),
@@ -165,42 +179,27 @@ class _Arm:
         return _Cut(self, layer, lacquer, list(profile), 40, shape)
 
 
-def _thread(silk, flame, gold):
+def _thread(silk, fire, gold, light, shade, pearl):
+    """Fill the outside of the sleeve, above the vambrace and below the shoulder."""
     silk.stroke([(1.76,.128), (1.73,.232), (1.51,.31), (1.31,.42)],
                 gold, 1.85, .27)
-    if flame:
-        silk.stroke([(1.44,.148), (1.18,.213), (.69,.247), (.42,.299),
-                     (.58,.354), (.32,.387), (-.25,.439)], gold, 6.)
-        silk.stroke([(.01,.416), (.54,.35), (.99,.318), (1.09,.283),
-                     (1.47,.242)], gold, 4.)
-        silk.stroke([(.59,.354), (.11,.31), (.1,.266), (-.18,.23)], gold, 3.8)
-        silk.stroke([(.47,.298), (.78,.281), (.88,.247), (.74,.201)], gold, 2.9)
-        silk.stroke([(-.35,.655), (.19,.637), (.46,.58), (.87,.562)], gold, 5.)
-        silk.stroke([(-.24,.647), (.09,.617), (.13,.586), (-.03,.574)], gold, 3.)
-    else:
-        silk.stroke([(-.88,.443), (-.37,.416), (-.19,.382), (.04,.373),
-                     (.22,.343), (.49,.341), (.72,.364), (.97,.362),
-                     (1.12,.392), (.95,.412), (.71,.411), (.56,.43),
-                     (.29,.426), (.23,.407), (.01,.417), (-.14,.409),
-                     (.03,.384), (.33,.382), (.48,.394), (.38,.405)], gold, 2.9, .35)
-        silk.stroke([(.62,.409), (.84,.391), (.72,.374), (.53,.372),
-                     (.43,.377)], gold, 2., .28)
-        silk.stroke([(-.7,.429), (-.37,.395), (-.28,.352), (-.02,.338),
-                     (.53,.302), (.61,.272), (.46,.256)], gold, 2.1)
-        silk.stroke([(-.69,.633), (-.22,.618), (-.03,.592), (.15,.599),
-                     (.39,.583), (.61,.59), (.76,.611), (1.08,.614),
-                     (1.27,.638)], gold, 2.8)
-        silk.stroke([(-.46,.648), (.02,.625), (.27,.602), (.45,.611),
-                     (.31,.623)], gold, 2.1)
+    motifs = (((.50,.70,.105,1), (1.25,.455,.150,-1)) if fire else
+              ((.62,.62,.088,1), (1.05,.345,.100,-1)))
+    for a, t, size, sign in motifs:
+        at = silk.place(a, t, size, sign, up=-1)
+        if fire:
+            flame(silk, at, size, gold, light, shade, RISING)
+        else:
+            cloud(silk, at, size, gold, pearl)
 
 
 def dress(tailor, side):
     """Cut the two wearable layers before mounting the shoulder guard."""
     flame = tailor.design["attire"]["motif"] == "flame"
-    silk, lacquer, inset, light, recess = _palette(tailor, flame)
+    silk, lacquer, light, recess, *threads = _palette(tailor, flame)
     arm = _Arm(tailor, side)
     cloth = arm.sleeve(tailor.sleeves, silk)
-    _thread(cloth, flame, light)
+    _thread(cloth, flame, *threads)
     cuff = arm.guard(tailor.cuffs, lacquer)
     for center, width, lift, metal in ((.032,.03,.0036,tailor.gold),
                                        (.092,.006,.0018,light),
@@ -208,23 +207,10 @@ def dress(tailor, side):
                                        (.969,.03,.0036,tailor.gold)):
         cuff.rim(center, width, lift, metal)
     for sign in (-1, 1):
-        def trace(path, mat, width, rise=.0018):
-            cuff.stroke([(.46+sign*x, y) for x,y in path], mat, width, .62, rise)
-
-        trace([(1.48,.028), (1.01,.139), (.78,.26), (.61,.37),
-               (.2,.474), (.012,.594)], inset, 13.)
-        trace([(1.36,.046), (.947,.14), (.687,.288), (.527,.36),
-               (.146,.491), (0,.63)], light, 4.6, .0032)
-        trace([(1.61,.09), (1.17,.197), (.88,.355), (.55,.431),
-               (.21,.538)], tailor.gold, 2.7)
-        trace([(0,.846), (.31,.77), (.54,.695), (.81,.656),
-               (1.08,.63)], light, 3.2)
-        if flame:
-            trace([(.1,.454), (.43,.32), (.29,.223), (.427,.157),
-                   (.46,.071)], light, 4.8)
-        else:
-            trace([(.018,.502), (.19,.361), (.415,.295), (.51,.226),
-                   (.416,.175), (.31,.184), (.34,.233)], light, 3.5)
+        # One broad acanthus on each side of the spine, then a wrist scroll.
+        scroll(cuff, cuff.place(.46+.05*sign, .60, .094, sign, up=-1), .094, tailor.gold)
+        scroll(cuff, cuff.place(.46+.05*sign, .885, .044, sign, up=-1), .044, light)
     cuff.stroke([(.46,.332), (.46,.493), (.46,.622), (.46,.756), (.46,.963)],
                 tailor.gold, 5.5, .35, .003)
     cuff.jewel(.46, .216, tailor.gold, recess, tailor.trim)
+    cuff.jewel(.46, .905, tailor.gold, recess, tailor.trim, .62)
